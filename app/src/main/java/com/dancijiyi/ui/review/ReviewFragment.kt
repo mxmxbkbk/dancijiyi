@@ -11,21 +11,39 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.dancijiyi.R
+import com.dancijiyi.data.AppContainer
 import com.dancijiyi.databinding.FragmentReviewBinding
-import com.dancijiyi.ui.common.ScreenState
+import com.dancijiyi.ui.common.AppViewModelFactory
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 
+/**
+ * 复习页骨架：展示今日待复习数量与到期单词卡片。
+ * 不做答题对错判断，也不更新记忆等级。
+ */
 class ReviewFragment : Fragment(R.layout.fragment_review) {
 
     private var _binding: FragmentReviewBinding? = null
     private val binding get() = _binding!!
 
-    private val viewModel: ReviewViewModel by viewModels()
+    private val viewModel: ReviewViewModel by viewModels {
+        AppViewModelFactory(
+            repository = AppContainer.wordRepository(requireContext()),
+            appContext = requireContext().applicationContext,
+            studyRecordRepository = AppContainer.studyRecordRepository(requireContext()),
+        )
+    }
+
+    private lateinit var adapter: ReviewCardAdapter
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentReviewBinding.bind(view)
+
+        adapter = ReviewCardAdapter()
+        binding.reviewRecycler.adapter = adapter
+
         setupEmptyState()
         observeUiState()
     }
@@ -50,12 +68,20 @@ class ReviewFragment : Fragment(R.layout.fragment_review) {
         }
     }
 
-    private fun render(state: ScreenState) {
-        binding.root.findViewById<View>(R.id.loading_state).isVisible =
-            state == ScreenState.LOADING
-        binding.root.findViewById<View>(R.id.empty_state).isVisible =
-            state == ScreenState.EMPTY
-        binding.reviewContent.isVisible = state == ScreenState.CONTENT
+    private fun render(state: ReviewUiState) {
+        val isEmpty = !state.isLoading && state.dueWords.isEmpty()
+
+        binding.root.findViewById<View>(R.id.loading_state).isVisible = state.isLoading
+        binding.root.findViewById<View>(R.id.empty_state).isVisible = isEmpty
+        binding.reviewContent.isVisible = !state.isLoading && !isEmpty
+
+        binding.reviewDueCount.text = state.dueCount.toString()
+        adapter.submitList(state.dueWords)
+
+        state.errorMessage?.let { message ->
+            Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
+            viewModel.consumeError()
+        }
     }
 
     override fun onDestroyView() {

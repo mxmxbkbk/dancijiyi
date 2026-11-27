@@ -119,9 +119,15 @@
     <string name="empty_import_title">暂无导入内容</string>
     <string name="empty_import_message">选择文件后开始解析。</string>
 
-    <!-- 复习测试（本期仅保留页面骨架） -->
+    <!-- 复习测试 -->
     <string name="review_progress">0 / 0</string>
     <string name="review_progress_title">本轮复习</string>
+    <string name="review_today_due_title">今日待复习</string>
+    <string name="review_due_count_placeholder">0</string>
+    <string name="review_due_hint">数据来自复习记录中「下次复习时间」已到期的单词</string>
+    <string name="review_queue_title">待复习队列</string>
+    <string name="review_item_level_format">等级 %1$d</string>
+    <string name="review_item_due_format">应复习时间：%1$s</string>
     <string name="review_word_placeholder">单词将显示在这里</string>
     <string name="review_meaning_placeholder">释义将显示在这里</string>
     <string name="review_reveal">显示释义</string>
@@ -129,6 +135,6 @@
     <string name="review_rating_fuzzy">模糊</string>
     <string name="review_rating_known">认识</string>
     <string name="review_hint">自评后会更新记忆阶段与下次复习时间</string>
-    <string name="empty_review_title">暂无待复习单词</string>
-    <string name="empty_review_message">先添加或导入单词，到期后再来复习。</string>
+    <string name="empty_review_title">今日没有待复习单词</string>
+    <string name="empty_review_message">所有到期单词都已复习完，明天再来。</string>
 </resources>

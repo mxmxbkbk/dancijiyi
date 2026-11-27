@@ -10,10 +10,20 @@ object AppContainer {
     @Volatile
     private var repository: WordRepository? = null
 
+    @Volatile
+    private var studyRepository: StudyRecordRepository? = null
+
     fun wordRepository(context: Context): WordRepository =
         repository ?: synchronized(this) {
             repository ?: WordRepository(
                 AppDatabase.getInstance(context.applicationContext).wordDao(),
             ).also { repository = it }
+        }
+
+    fun studyRecordRepository(context: Context): StudyRecordRepository =
+        studyRepository ?: synchronized(this) {
+            studyRepository ?: StudyRecordRepository(
+                AppDatabase.getInstance(context.applicationContext).studyRecordDao(),
+            ).also { studyRepository = it }
         }
 }

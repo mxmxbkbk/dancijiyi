@@ -227,10 +227,35 @@ Word(
 
 ## 9. 迁移与演进
 
-### 9.1 v1 基线
+### 9.1 版本基线
 
-- 当前 schema 版本为 1。
-- `1.json` 已纳入版本控制；任何实体变更都必须同时提交新的 schema 文件。
+- v1：`words` 单表基线，见 `1.json`。
+- v2：新增 `study_record` 表与 `MIGRATION_1_2`，见 `2.json`。
+- 两个 schema 文件均已纳入版本控制；任何实体变更都必须同时提交新的 schema 文件。
+
+### 9.2 v2：study_record 表
+
+复习调度从单词表中拆出，单独记录每个单词的记忆等级与下次复习时间：
+
+```sql
+CREATE TABLE IF NOT EXISTS `study_record` (
+    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    `wordId` INTEGER NOT NULL,
+    `memoryLevel` INTEGER NOT NULL,
+    `nextReviewAt` INTEGER NOT NULL,
+    FOREIGN KEY(`wordId`) REFERENCES `words`(`id`) ON DELETE CASCADE
+);
+CREATE UNIQUE INDEX `index_study_record_wordId` ON `study_record` (`wordId`);
+CREATE INDEX `index_study_record_nextReviewAt` ON `study_record` (`nextReviewAt`);
+```
+
+- 一个单词对应一条记录（`wordId` 唯一）。
+- `memoryLevel` 与 `EbbinghausUtil` 的 0..6 等级对应。
+- `nextReviewAt` 为下次复习时间（epoch millis），复习页按它筛选到期单词。
+- 删除单词时级联删除复习记录。
+- 迁移 `1 -> 2` 会为已有单词回填记录（等级 0，沿用 `words.reviewAt`）。
+- 触发器 `trig_words_insert_study_record` 保证之后新增/导入的单词自动拥有复习记录。
+- 本期不更新等级；等级写回在复习自评阶段实现。
 
 ### 9.2 后续可能新增字段
 
@@ -257,7 +282,7 @@ Word(
 | 单词详情 | `observeById()`、`update()`、`delete()`；全部字段 |
 | 导入词库 | `insertAll()`、`word` 唯一索引、返回的 rowId；支持批量冲突统计 |
 | 导出词库 | `getAll()` 一次性读取全部单词，按 `word COLLATE NOCASE` 排序 |
-| 复习测试 | 预留 `observeDue()`、`updateReviewState()`、`memoryStage/reviewAt/mastered` |
+| 复习测试 | `StudyRecordDao.observeDue(now)` 读取 `nextReviewAt <= now` 的单词投影；本期只读 |
 | 桌面小组件 | 只读的到期数量与今日单词（后续通过 ContentProvider / DataStore） |
 
-当前列表、详情、词库导入与导出已接入 Room 并完成基础业务；复习调度与小组件真实数据仍未接入。
+当前列表、详情、导入、导出与复习队列已接入 Room；复习自评、等级写回与小组件真实数据仍未接入。
