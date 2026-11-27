@@ -128,6 +128,14 @@
     <string name="review_queue_title">待复习队列</string>
     <string name="review_item_level_format">等级 %1$d</string>
     <string name="review_item_due_format">应复习时间：%1$s</string>
+    <string name="review_due_summary_placeholder">待复习 0 个</string>
+    <string name="review_due_summary_format">待复习 %1$d 个 · 等级 %2$d</string>
+    <string name="review_progress_format">%1$d / %2$d</string>
+    <string name="review_finish_title">复习完成</string>
+    <string name="review_finish_message">本次复习完成 %1$d 个单词。</string>
+    <string name="review_finish_again">继续复习</string>
+    <string name="review_finish_back">返回首页</string>
+    <string name="error_save_review_failed">保存复习结果失败</string>
     <string name="review_word_placeholder">单词将显示在这里</string>
     <string name="review_meaning_placeholder">释义将显示在这里</string>
     <string name="review_reveal">显示释义</string>

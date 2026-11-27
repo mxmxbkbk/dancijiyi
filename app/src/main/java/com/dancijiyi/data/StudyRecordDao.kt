@@ -25,4 +25,14 @@ interface StudyRecordDao {
         """,
     )
     fun observeDue(now: Long): Flow<List<DueReviewWord>>
+
+    /** 更新单词的复习等级与下次复习时间。 */
+    @Query(
+        """
+        UPDATE study_record
+        SET memoryLevel = :memoryLevel, nextReviewAt = :nextReviewAt
+        WHERE wordId = :wordId
+        """,
+    )
+    suspend fun updateSchedule(wordId: Long, memoryLevel: Int, nextReviewAt: Long): Int
 }

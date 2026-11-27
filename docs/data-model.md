@@ -255,7 +255,8 @@ CREATE INDEX `index_study_record_nextReviewAt` ON `study_record` (`nextReviewAt`
 - 删除单词时级联删除复习记录。
 - 迁移 `1 -> 2` 会为已有单词回填记录（等级 0，沿用 `words.reviewAt`）。
 - 触发器 `trig_words_insert_study_record` 保证之后新增/导入的单词自动拥有复习记录。
-- 本期不更新等级；等级写回在复习自评阶段实现。
+- 复习自评写回：`updateSchedule(wordId, memoryLevel, nextReviewAt)`，由 `EbbinghausUtil` 计算新等级与时间。
+- 下一等级间隔：认识 → 等级 +1；不认识 → 0（5 分钟）；等级 6 为满级，不再安排复习。
 
 ### 9.2 后续可能新增字段
 
@@ -282,7 +283,7 @@ CREATE INDEX `index_study_record_nextReviewAt` ON `study_record` (`nextReviewAt`
 | 单词详情 | `observeById()`、`update()`、`delete()`；全部字段 |
 | 导入词库 | `insertAll()`、`word` 唯一索引、返回的 rowId；支持批量冲突统计 |
 | 导出词库 | `getAll()` 一次性读取全部单词，按 `word COLLATE NOCASE` 排序 |
-| 复习测试 | `StudyRecordDao.observeDue(now)` 读取 `nextReviewAt <= now` 的单词投影；本期只读 |
+| 复习测试 | `observeDue(now)` 读取到期单词；`updateSchedule()` 写回等级与下次复习时间 |
 | 桌面小组件 | 只读的到期数量与今日单词（后续通过 ContentProvider / DataStore） |
 
-当前列表、详情、导入、导出与复习队列已接入 Room；复习自评、等级写回与小组件真实数据仍未接入。
+当前列表、详情、导入、导出、复习队列与自评写回已接入 Room；复习统计与小组件真实数据仍未接入。

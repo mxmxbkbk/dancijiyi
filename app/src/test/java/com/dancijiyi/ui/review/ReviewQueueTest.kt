@@ -2,8 +2,10 @@ package com.dancijiyi.ui.review
 
 import com.dancijiyi.data.DueReviewWord
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.TimeUnit
 
 class ReviewQueueTest {
 
@@ -69,5 +71,67 @@ class ReviewQueueTest {
     @Test
     fun emptyCandidatesProduceEmptyQueue() {
         assertTrue(ReviewViewModel.buildDueQueue(emptyList(), now).isEmpty())
+    }
+
+    @Test
+    fun known_upgradesLevelAndSchedulesNextInterval() {
+        val (level, nextReviewAt) = ReviewViewModel.calculateSchedule(
+            memoryLevel = 0,
+            rating = ReviewRating.KNOWN,
+            now = now,
+        )
+
+        assertEquals(1, level)
+        // 新等级 1 的间隔是 30 分钟
+        assertEquals(now + TimeUnit.MINUTES.toMillis(30), nextReviewAt)
+    }
+
+    @Test
+    fun unknown_resetsLevelToZeroAndSchedules5Minutes() {
+        val (level, nextReviewAt) = ReviewViewModel.calculateSchedule(
+            memoryLevel = 4,
+            rating = ReviewRating.UNKNOWN,
+            now = now,
+        )
+
+        assertEquals(0, level)
+        assertEquals(now + TimeUnit.MINUTES.toMillis(5), nextReviewAt)
+    }
+
+    @Test
+    fun known_atLastLevel_stopsScheduling() {
+        val (level, nextReviewAt) = ReviewViewModel.calculateSchedule(
+            memoryLevel = 5,
+            rating = ReviewRating.KNOWN,
+            now = now,
+        )
+
+        assertEquals(6, level)
+        assertEquals(now, nextReviewAt)
+    }
+
+    @Test
+    fun uiState_tracksProgress() {
+        val queue = listOf(
+            candidate(1, nextReviewAt = now - 2_000),
+            candidate(2, nextReviewAt = now - 1_000),
+        ).let { ReviewViewModel.buildDueQueue(it, now) }
+
+        val state = ReviewUiState(
+            isLoading = false,
+            queue = queue,
+            currentIndex = 1,
+            completedCount = 1,
+        )
+
+        assertEquals(2, state.dueCount)
+        // 队列按应复习时间升序：id 1 更早到期，排在第 0 张；index 1 是第 2 张
+        assertEquals(2L, state.currentCard?.wordId)
+        assertFalse(state.isFinished)
+        assertEquals(50, state.progressPercent)
+
+        val done = state.copy(currentIndex = 2, completedCount = 2)
+        assertTrue(done.isFinished)
+        assertEquals(100, done.progressPercent)
     }
 }

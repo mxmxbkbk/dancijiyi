@@ -14,13 +14,15 @@ import com.dancijiyi.R
 import com.dancijiyi.data.AppContainer
 import com.dancijiyi.databinding.FragmentReviewBinding
 import com.dancijiyi.ui.common.AppViewModelFactory
+import com.dancijiyi.ui.common.formatTimestamp
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 
 /**
- * 复习页骨架：展示今日待复习数量与到期单词卡片。
- * 不做答题对错判断，也不更新记忆等级。
+ * 复习页：按队列逐张展示单词卡片，提供【看释义】【认识】【不认识】。
+ * 自评结果经 ViewModel 写入 study_record；队列遍历完弹窗展示完成数量。
  */
 class ReviewFragment : Fragment(R.layout.fragment_review) {
 
@@ -35,17 +37,24 @@ class ReviewFragment : Fragment(R.layout.fragment_review) {
         )
     }
 
-    private lateinit var adapter: ReviewCardAdapter
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentReviewBinding.bind(view)
 
-        adapter = ReviewCardAdapter()
-        binding.reviewRecycler.adapter = adapter
-
         setupEmptyState()
+        setupCardActions()
         observeUiState()
+        observeEvents()
+    }
+
+    private fun setupCardActions() {
+        binding.reviewRevealButton.setOnClickListener { viewModel.revealAnswer() }
+        binding.reviewKnownButton.setOnClickListener {
+            viewModel.submitRating(ReviewRating.KNOWN)
+        }
+        binding.reviewUnknownButton.setOnClickListener {
+            viewModel.submitRating(ReviewRating.UNKNOWN)
+        }
     }
 
     private fun setupEmptyState() {
@@ -68,20 +77,86 @@ class ReviewFragment : Fragment(R.layout.fragment_review) {
         }
     }
 
+    private fun observeEvents() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.events.collect(::handleEvent)
+            }
+        }
+    }
+
     private fun render(state: ReviewUiState) {
-        val isEmpty = !state.isLoading && state.dueWords.isEmpty()
+        val hasCard = state.currentCard != null && !state.isFinished
+        val isEmpty = !state.isLoading && state.queue.isEmpty()
 
         binding.root.findViewById<View>(R.id.loading_state).isVisible = state.isLoading
         binding.root.findViewById<View>(R.id.empty_state).isVisible = isEmpty
-        binding.reviewContent.isVisible = !state.isLoading && !isEmpty
+        binding.reviewContent.isVisible = hasCard
 
-        binding.reviewDueCount.text = state.dueCount.toString()
-        adapter.submitList(state.dueWords)
+        if (!hasCard) {
+            state.errorMessage?.let { message ->
+                Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
+                viewModel.consumeError()
+            }
+            return
+        }
+
+        val card = state.currentCard!!
+        binding.reviewProgress.text = getString(
+            R.string.review_progress_format,
+            (state.currentIndex + 1).coerceAtMost(state.dueCount),
+            state.dueCount,
+        )
+        binding.reviewProgressBar.progress = state.progressPercent
+        binding.reviewDueSummary.text = getString(
+            R.string.review_due_summary_format,
+            state.dueCount,
+            card.memoryLevel,
+        )
+
+        binding.reviewCardLevel.text = getString(R.string.review_item_level_format, card.memoryLevel)
+        binding.reviewWord.text = card.word
+        binding.reviewCardDue.text = getString(
+            R.string.review_item_due_format,
+            formatTimestamp(card.nextReviewAt),
+        )
+
+        binding.reviewMeaning.text = card.meaning
+        binding.reviewMeaning.isVisible = state.isAnswerRevealed
+        binding.reviewRevealButton.isVisible = !state.isAnswerRevealed
+
+        val enabled = !state.isSaving
+        binding.reviewKnownButton.isEnabled = enabled
+        binding.reviewUnknownButton.isEnabled = enabled
+        binding.reviewRevealButton.isEnabled = enabled
 
         state.errorMessage?.let { message ->
             Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
             viewModel.consumeError()
         }
+    }
+
+    private fun handleEvent(event: ReviewEvent) {
+        when (event) {
+            is ReviewEvent.Finished -> showFinishedDialog(event.completedCount)
+            is ReviewEvent.Error -> Snackbar.make(
+                binding.root,
+                event.message,
+                Snackbar.LENGTH_LONG,
+            ).show()
+        }
+    }
+
+    private fun showFinishedDialog(completedCount: Int) {
+        if (!isAdded) return
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.review_finish_title)
+            .setMessage(getString(R.string.review_finish_message, completedCount))
+            .setPositiveButton(R.string.review_finish_back) { _, _ ->
+                findNavController().navigateUp()
+            }
+            .setNegativeButton(R.string.review_finish_again, null)
+            .show()
     }
 
     override fun onDestroyView() {
