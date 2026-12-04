@@ -24,6 +24,10 @@
         <action
             android:id="@+id/action_wordList_to_study"
             app:destination="@id/studyFragment" />
+
+        <action
+            android:id="@+id/action_wordList_to_vocabulary"
+            app:destination="@id/vocabularyListFragment" />
     </fragment>
 
     <fragment
@@ -52,5 +56,27 @@
         android:id="@+id/studyFragment"
         android:name="com.dancijiyi.ui.study.StudyFragment"
         android:label="@string/title_study" />
+
+    <fragment
+        android:id="@+id/vocabularyListFragment"
+        android:name="com.dancijiyi.ui.vocabulary.VocabularyListFragment"
+        android:label="@string/title_vocabulary">
+
+        <action
+            android:id="@+id/action_vocabularyList_to_vocabularyDetail"
+            app:destination="@id/vocabularyDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/vocabularyDetailFragment"
+        android:name="com.dancijiyi.ui.vocabulary.VocabularyDetailFragment"
+        android:label="@string/title_vocabulary_detail">
+
+        <argument
+            android:name="vocabularyId"
+            android:defaultValue="-1L"
+            app:argType="long" />
+
+    </fragment>
 
 </navigation>

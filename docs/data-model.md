@@ -231,7 +231,8 @@ Word(
 
 - v1：`words` 单表基线，见 `1.json`。
 - v2：新增 `study_record` 表与 `MIGRATION_1_2`，见 `2.json`。
-- 两个 schema 文件均已纳入版本控制；任何实体变更都必须同时提交新的 schema 文件。
+- v3：新增 `vocabulary` 表与 `words.vocabularyId`，见 `3.json`。
+- 各版本 schema 文件均已纳入版本控制；任何实体变更都必须同时提交新的 schema 文件。
 
 ### 9.2 v2：study_record 表
 
@@ -258,6 +259,26 @@ CREATE INDEX `index_study_record_nextReviewAt` ON `study_record` (`nextReviewAt`
 - 复习自评写回：`updateSchedule(wordId, memoryLevel, nextReviewAt)`，由 `EbbinghausUtil` 计算新等级与时间。
 - 下一等级间隔：认识 → 等级 +1；不认识 → 0（5 分钟）；等级 6 为满级，不再安排复习。
 
+### 9.3 v3：vocabulary 表与 words.vocabularyId
+
+一次导入对应一个词库，单词通过 `vocabularyId` 归属词库：
+
+```sql
+CREATE TABLE IF NOT EXISTS `vocabulary` (
+    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    `name` TEXT NOT NULL,
+    `importedAt` INTEGER NOT NULL
+);
+CREATE INDEX `index_vocabulary_importedAt` ON `vocabulary` (`importedAt`);
+ALTER TABLE `words` ADD COLUMN `vocabularyId` INTEGER;
+CREATE INDEX `index_words_vocabularyId` ON `words` (`vocabularyId`);
+```
+
+- `vocabulary.name`：取导入文件名（去扩展名），空则「导入词库」。
+- `words.vocabularyId`：可空；手动添加的单词为 `NULL`，不出现在词库管理列表。
+- 词库总数不落库，列表查询时用子查询统计，避免与 `words` 不一致。
+- 不使用外键约束：SQLite 的 `ALTER TABLE` 无法追加外键；删除词库由仓库在事务内先删单词再删词库，单词删除后 `study_record` 由已有外键级联清理。
+
 ### 9.2 后续可能新增字段
 
 | 字段 | 用途 | 迁移方式 |
@@ -281,10 +302,11 @@ CREATE INDEX `index_study_record_nextReviewAt` ON `study_record` (`nextReviewAt`
 | --- | --- |
 | 首页 · 单词列表 | `observeAll()`、`insert()`；数量与筛选在 ViewModel 内计算 |
 | 单词详情 | `observeById()`、`update()`、`delete()`；全部字段 |
-| 导入词库 | `insertAll()`、`word` 唯一索引、返回的 rowId；支持批量冲突统计 |
+| 导入词库 | `insertAll()`、`word` 唯一索引、返回的 rowId；导入时先建 `vocabulary` 再挂接单词 |
 | 导出词库 | `getAll()` 一次性读取全部单词，按 `word COLLATE NOCASE` 排序 |
 | 复习测试 | `observeDue(now)` 读取到期单词；`updateSchedule()` 写回等级与下次复习时间 |
 | 新词学习 | `NewWordDao.observeNewWords()` 取 `memoryLevel = 0` 且未掌握的单词；本期只读 |
+| 词库管理 | `VocabularyDao.observeAll()` 带单词数统计；`observeWords()` 查看词库单词；删除走事务 |
 | 桌面小组件 | 只读的到期数量与今日单词（后续通过 ContentProvider / DataStore） |
 
 当前列表、详情、导入、导出、复习队列与自评写回已接入 Room；复习统计与小组件真实数据仍未接入。

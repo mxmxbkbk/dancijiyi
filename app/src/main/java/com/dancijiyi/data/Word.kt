@@ -22,6 +22,7 @@ import androidx.room.PrimaryKey
         Index(value = ["word"], unique = true),
         Index(value = ["mastered", "reviewAt"]),
         Index(value = ["addedAt"]),
+        Index(value = ["vocabularyId"]),
     ],
 )
 data class Word(
@@ -40,6 +41,9 @@ data class Word(
     val memoryStage: Int = STAGE_NEW,
 
     val mastered: Boolean = false,
+
+    /** 所属词库；手动添加的单词为 null。 */
+    val vocabularyId: Long? = null,
 ) {
     companion object {
         /** 新词，尚未开始记忆。 */

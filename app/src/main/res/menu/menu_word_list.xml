@@ -17,4 +17,9 @@
         android:title="@string/menu_study"
         app:showAsAction="ifRoom" />
 
+    <item
+        android:id="@+id/action_vocabulary"
+        android:title="@string/menu_vocabulary"
+        app:showAsAction="ifRoom" />
+
 </menu>

@@ -32,6 +32,7 @@ class ImportFragment : Fragment(R.layout.fragment_import) {
         AppViewModelFactory(
             repository = AppContainer.wordRepository(requireContext()),
             appContext = requireContext().applicationContext,
+            vocabularyRepository = AppContainer.vocabularyRepository(requireContext()),
         )
     }
 

@@ -163,4 +163,23 @@
     <string name="study_hint">本期只展示新词队列，记忆等级更新将在后续实现</string>
     <string name="empty_study_title">没有待学习的新词</string>
     <string name="empty_study_message">添加或导入单词后，新词会出现在这里。</string>
+
+    <!-- 词库管理 -->
+    <string name="title_vocabulary">词库管理</string>
+    <string name="title_vocabulary_detail">词库单词</string>
+    <string name="menu_vocabulary">词库</string>
+    <string name="vocabulary_summary_placeholder">0 个词库 · 0 个单词</string>
+    <string name="vocabulary_summary_format">%1$d 个词库 · %2$d 个单词</string>
+    <string name="vocabulary_count_format">%1$d 个单词</string>
+    <string name="vocabulary_imported_format">导入时间：%1$s</string>
+    <string name="vocabulary_unnamed">未命名词库</string>
+    <string name="dialog_delete_vocabulary">删除词库</string>
+    <string name="dialog_delete_vocabulary_message">确定删除「%1$s」吗？该词库下的 %2$d 个单词也会一并删除，操作无法撤销。</string>
+    <string name="vocabulary_deleted_format">已删除词库「%1$s」，同时删除 %2$d 个单词</string>
+    <string name="vocabulary_word_summary_placeholder">词库 · 0 个单词</string>
+    <string name="vocabulary_word_summary_format">%1$s · %2$d 个单词</string>
+    <string name="empty_vocabulary_title">还没有词库</string>
+    <string name="empty_vocabulary_message">导入 txt/csv 词库文件后，会在这里按词库分组展示。</string>
+    <string name="empty_vocabulary_words_title">该词库没有单词</string>
+    <string name="empty_vocabulary_words_message">词库下的单词可能已被删除或尚未导入。</string>
 </resources>

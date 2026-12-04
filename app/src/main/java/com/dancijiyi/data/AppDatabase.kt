@@ -24,8 +24,8 @@ private const val BACKFILL_STUDY_RECORD_SQL = """
 """
 
 @Database(
-    entities = [Word::class, StudyRecord::class],
-    version = 2,
+    entities = [Word::class, StudyRecord::class, Vocabulary::class],
+    version = 3,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -35,6 +35,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun studyRecordDao(): StudyRecordDao
 
     abstract fun newWordDao(): NewWordDao
+
+    abstract fun vocabularyDao(): VocabularyDao
 
     /** 确保触发器与回填存在；新建库同样适用。 */
     internal fun ensureStudyRecordInfrastructure() {
@@ -76,6 +78,36 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v2 -> v3：新增 vocabulary 表，并给 words 增加可空的 vocabularyId。
+         *
+         * 历史单词没有词库归属（vocabularyId 为 NULL），不出现在词库管理列表中。
+         * 这里不使用外键约束：SQLite 无法通过 ALTER TABLE 追加外键，
+         * 词库删除由 VocabularyRepository 在事务内先删单词再删词库。
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `vocabulary` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `importedAt` INTEGER NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_vocabulary_importedAt` " +
+                        "ON `vocabulary` (`importedAt`)",
+                )
+                db.execSQL("ALTER TABLE `words` ADD COLUMN `vocabularyId` INTEGER")
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_words_vocabularyId` " +
+                        "ON `words` (`vocabularyId`)",
+                )
+            }
+        }
+
         @Volatile
         private var instance: AppDatabase? = null
 
@@ -86,7 +118,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DATABASE_NAME,
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { database ->
                         database.ensureStudyRecordInfrastructure()

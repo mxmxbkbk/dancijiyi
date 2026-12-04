@@ -3,6 +3,8 @@ package com.dancijiyi.ui.importer
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dancijiyi.data.VocabularyName
+import com.dancijiyi.data.VocabularyRepository
 import com.dancijiyi.data.Word
 import com.dancijiyi.data.WordRepository
 import com.dancijiyi.data.importer.LocalFileReader
@@ -28,7 +30,7 @@ import kotlinx.coroutines.withContext
  * - 结果通过 SharedFlow 通知页面弹窗。
  */
 class ImportViewModel(
-    private val repository: WordRepository,
+    private val vocabularyRepository: VocabularyRepository,
     private val fileReader: LocalFileReader,
 ) : ViewModel() {
 
@@ -107,12 +109,22 @@ class ImportViewModel(
             var inserted = 0
             var skipped = 0
             var failed = preview.issues.size
+            var vocabularyId: Long? = null
 
             try {
+                // 先建词库，再按批写入单词；插入后统一挂到该词库。
+                vocabularyId = withContext(Dispatchers.IO) {
+                    vocabularyRepository.create(
+                        name = VocabularyName.fromFileName(_uiState.value.sourceName),
+                    )
+                }
+                val targetVocabularyId = vocabularyId
+
                 preview.entries.chunked(BATCH_SIZE).forEach { chunk ->
                     val rowIds = withContext(Dispatchers.IO) {
-                        repository.addAll(
-                            chunk.map { parsed ->
+                        vocabularyRepository.addWords(
+                            vocabularyId = targetVocabularyId,
+                            words = chunk.map { parsed ->
                                 Word(
                                     word = parsed.word,
                                     meaning = parsed.meaning,
@@ -124,10 +136,26 @@ class ImportViewModel(
                     skipped += rowIds.count { it == -1L }
                 }
 
+                // 全部是重复词时，不留下空词库。
+                if (inserted == 0) {
+                    withContext(Dispatchers.IO) {
+                        vocabularyRepository.deleteEmptyVocabulary(targetVocabularyId)
+                    }
+                }
+
                 _uiState.update { it.copy(isImporting = false) }
                 _events.emit(ImportEvent.Result(inserted, skipped, failed))
             } catch (throwable: Exception) {
                 failed += preview.entries.size - inserted - skipped
+                vocabularyId?.let { id ->
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            if (inserted == 0) {
+                                vocabularyRepository.deleteEmptyVocabulary(id)
+                            }
+                        }
+                    }
+                }
                 _uiState.update { it.copy(isImporting = false) }
                 _events.emit(
                     ImportEvent.Result(

@@ -48,6 +48,7 @@ class MainActivity : AppCompatActivity() {
         menu.findItem(R.id.action_import)?.isVisible = onWordList
         menu.findItem(R.id.action_review)?.isVisible = onWordList
         menu.findItem(R.id.action_study)?.isVisible = onWordList
+        menu.findItem(R.id.action_vocabulary)?.isVisible = onWordList
         return super.onPrepareOptionsMenu(menu)
     }
 
@@ -64,6 +65,11 @@ class MainActivity : AppCompatActivity() {
 
         R.id.action_study -> {
             navController.navigate(R.id.action_wordList_to_study)
+            true
+        }
+
+        R.id.action_vocabulary -> {
+            navController.navigate(R.id.action_wordList_to_vocabulary)
             true
         }
 
