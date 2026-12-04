@@ -25,7 +25,7 @@ private const val BACKFILL_STUDY_RECORD_SQL = """
 
 @Database(
     entities = [Word::class, StudyRecord::class, Vocabulary::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -108,6 +108,28 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v3 -> v4：纯数据修复，表结构不变。
+         *
+         * 早期版本复习只更新 study_record，导致 words.reviewAt 与实际复习计划不一致，
+         * 列表页「待复习」数量因此偏大。这里用 study_record 回填一次。
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    UPDATE words
+                    SET reviewAt = (
+                        SELECT s.nextReviewAt FROM study_record s WHERE s.wordId = words.id
+                    )
+                    WHERE EXISTS (
+                        SELECT 1 FROM study_record s WHERE s.wordId = words.id
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
         @Volatile
         private var instance: AppDatabase? = null
 
@@ -118,7 +140,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DATABASE_NAME,
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { database ->
                         database.ensureStudyRecordInfrastructure()

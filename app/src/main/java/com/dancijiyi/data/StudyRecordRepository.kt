@@ -1,5 +1,6 @@
 package com.dancijiyi.data
 
+import com.dancijiyi.domain.ebbinghaus.EbbinghausUtil
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -13,15 +14,25 @@ class StudyRecordRepository(private val studyRecordDao: StudyRecordDao) {
     /**
      * 写回复习结果。
      *
+     * 同时更新 study_record 与 words.reviewAt，保证列表页待复习统计与复习队列一致。
+     *
      * @return 受影响行数；0 表示复习记录已不存在（单词可能已被删除）。
      */
     suspend fun updateSchedule(
         wordId: Long,
         memoryLevel: Int,
         nextReviewAt: Long,
-    ): Int = studyRecordDao.updateSchedule(
+    ): Int = studyRecordDao.applyReview(
         wordId = wordId,
         memoryLevel = memoryLevel,
         nextReviewAt = nextReviewAt,
     )
+
+    /** 当前已到期的待复习数量。 */
+    suspend fun countDue(now: Long = System.currentTimeMillis()): Int =
+        studyRecordDao.countDue(now, EbbinghausUtil.MAX_LEVEL)
+
+    /** 最近一个待复习时间，用于安排一次性提醒。 */
+    suspend fun earliestDueAt(): Long? =
+        studyRecordDao.earliestDueAt(EbbinghausUtil.MAX_LEVEL)
 }

@@ -2,6 +2,7 @@ package com.dancijiyi.data
 
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -35,4 +36,43 @@ interface StudyRecordDao {
         """,
     )
     suspend fun updateSchedule(wordId: Long, memoryLevel: Int, nextReviewAt: Long): Int
+
+    /** 同步 words.reviewAt，保证列表页的待复习统计与排序与复习队列一致。 */
+    @Query("UPDATE words SET reviewAt = :nextReviewAt WHERE id = :wordId")
+    suspend fun syncWordReviewAt(wordId: Long, nextReviewAt: Long): Int
+
+    /**
+     * 一次复习的写回：study_record 保存等级与时间，words.reviewAt 同步更新。
+     * 两个动作放在同一事务内，避免列表页与复习队列数据不一致。
+     */
+    @Transaction
+    suspend fun applyReview(wordId: Long, memoryLevel: Int, nextReviewAt: Long): Int {
+        val rows = updateSchedule(wordId, memoryLevel, nextReviewAt)
+        if (rows > 0) {
+            syncWordReviewAt(wordId, nextReviewAt)
+        }
+        return rows
+    }
+
+    /** 已到期且仍需复习的单词数量（供提醒任务使用）。 */
+    @Query(
+        """
+        SELECT COUNT(*)
+        FROM study_record s
+        INNER JOIN words w ON w.id = s.wordId
+        WHERE s.nextReviewAt <= :now AND w.mastered = 0 AND s.memoryLevel < :maxLevel
+        """,
+    )
+    suspend fun countDue(now: Long, maxLevel: Int): Int
+
+    /** 最近一个待复习时间；没有待复习单词时返回 null。 */
+    @Query(
+        """
+        SELECT MIN(s.nextReviewAt)
+        FROM study_record s
+        INNER JOIN words w ON w.id = s.wordId
+        WHERE w.mastered = 0 AND s.memoryLevel < :maxLevel
+        """,
+    )
+    suspend fun earliestDueAt(maxLevel: Int): Long?
 }
