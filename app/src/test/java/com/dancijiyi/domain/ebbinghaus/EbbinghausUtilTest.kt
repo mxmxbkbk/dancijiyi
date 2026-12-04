@@ -20,6 +20,17 @@ class EbbinghausUtilTest {
         assertEquals(TimeUnit.DAYS.toMillis(2), EbbinghausUtil.getIntervalMillis(4))
         assertEquals(TimeUnit.DAYS.toMillis(4), EbbinghausUtil.getIntervalMillis(5))
         assertEquals(TimeUnit.DAYS.toMillis(7), EbbinghausUtil.getIntervalMillis(6))
+        assertEquals(TimeUnit.DAYS.toMillis(15), EbbinghausUtil.getIntervalMillis(7))
+    }
+
+    @Test
+    fun intervals_areStrictlyIncreasing() {
+        val intervals = EbbinghausUtil.intervals()
+
+        assertEquals(EbbinghausUtil.MAX_LEVEL + 1, intervals.size)
+        intervals.zipWithNext().forEach { (previous, next) ->
+            assertTrue("间隔必须递增: $previous -> $next", next > previous)
+        }
     }
 
     @Test
@@ -30,20 +41,21 @@ class EbbinghausUtilTest {
         assertEquals(baseTime + TimeUnit.DAYS.toMillis(1), EbbinghausUtil.calculateNextReviewTime(3, baseTime))
         assertEquals(baseTime + TimeUnit.DAYS.toMillis(2), EbbinghausUtil.calculateNextReviewTime(4, baseTime))
         assertEquals(baseTime + TimeUnit.DAYS.toMillis(4), EbbinghausUtil.calculateNextReviewTime(5, baseTime))
+        assertEquals(baseTime + TimeUnit.DAYS.toMillis(7), EbbinghausUtil.calculateNextReviewTime(6, baseTime))
     }
 
     @Test
     fun maxLevel_hasNoNextReview() {
-        assertNull(EbbinghausUtil.calculateNextReviewTime(6, baseTime))
-        assertTrue(EbbinghausUtil.isMastered(6))
-        assertFalse(EbbinghausUtil.isMastered(5))
+        assertNull(EbbinghausUtil.calculateNextReviewTime(7, baseTime))
+        assertTrue(EbbinghausUtil.isMastered(7))
+        assertFalse(EbbinghausUtil.isMastered(6))
     }
 
     @Test
     fun correctReview_upgradesAndStopsAtMaxLevel() {
         assertEquals(1, EbbinghausUtil.onReviewCorrect(0))
-        assertEquals(6, EbbinghausUtil.onReviewCorrect(5))
-        assertEquals(6, EbbinghausUtil.onReviewCorrect(6))
+        assertEquals(7, EbbinghausUtil.onReviewCorrect(6))
+        assertEquals(7, EbbinghausUtil.onReviewCorrect(7))
     }
 
     @Test
@@ -53,6 +65,6 @@ class EbbinghausUtilTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun invalidLevel_isRejected() {
-        EbbinghausUtil.getIntervalMillis(7)
+        EbbinghausUtil.getIntervalMillis(8)
     }
 }

@@ -57,10 +57,13 @@ class ReviewQueueTest {
     fun masteredAndOutOfRangeLevelsAreExcluded() {
         val queue = ReviewViewModel.buildDueQueue(
             candidates = listOf(
-                candidate(1, memoryLevel = 6, nextReviewAt = now - 1_000),
-                candidate(2, memoryLevel = 7, nextReviewAt = now - 1_000),
+                // 7 为满级，不再复习
+                candidate(1, memoryLevel = 7, nextReviewAt = now - 1_000),
+                // 越界等级直接忽略
+                candidate(2, memoryLevel = 8, nextReviewAt = now - 1_000),
                 candidate(3, memoryLevel = -1, nextReviewAt = now - 1_000),
-                candidate(4, memoryLevel = 5, nextReviewAt = now - 1_000),
+                // 6 级仍可复习（7 天才到期）
+                candidate(4, memoryLevel = 6, nextReviewAt = now - 1_000),
             ),
             now = now,
         )
@@ -99,7 +102,7 @@ class ReviewQueueTest {
     }
 
     @Test
-    fun known_atLastLevel_stopsScheduling() {
+    fun known_beforeLastLevel_schedulesNextInterval() {
         val (level, nextReviewAt) = ReviewViewModel.calculateSchedule(
             memoryLevel = 5,
             rating = ReviewRating.KNOWN,
@@ -107,6 +110,31 @@ class ReviewQueueTest {
         )
 
         assertEquals(6, level)
+        // 等级 6 的间隔是 7 天
+        assertEquals(now + TimeUnit.DAYS.toMillis(7), nextReviewAt)
+    }
+
+    @Test
+    fun known_atLastLevel_stopsScheduling() {
+        val (level, nextReviewAt) = ReviewViewModel.calculateSchedule(
+            memoryLevel = 6,
+            rating = ReviewRating.KNOWN,
+            now = now,
+        )
+
+        assertEquals(7, level)
+        assertEquals(now, nextReviewAt)
+    }
+
+    @Test
+    fun known_atMaxLevel_staysAndStopsScheduling() {
+        val (level, nextReviewAt) = ReviewViewModel.calculateSchedule(
+            memoryLevel = 7,
+            rating = ReviewRating.KNOWN,
+            now = now,
+        )
+
+        assertEquals(7, level)
         assertEquals(now, nextReviewAt)
     }
 

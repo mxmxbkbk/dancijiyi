@@ -12,14 +12,15 @@ import java.util.concurrent.TimeUnit
  * 3 = 1 天
  * 4 = 2 天
  * 5 = 4 天
- * 6 = 7 天（满级，不再安排下一次复习）
+ * 6 = 7 天
+ * 7 = 15 天（满级，不再安排下一次复习）
  *
  * 该工具只负责等级与时间计算，不依赖 Android、Room 或页面。
  */
 object EbbinghausUtil {
 
     const val MIN_LEVEL: Int = 0
-    const val MAX_LEVEL: Int = 6
+    const val MAX_LEVEL: Int = 7
 
     private val INTERVAL_MILLIS: LongArray = longArrayOf(
         TimeUnit.MINUTES.toMillis(5),
@@ -29,11 +30,12 @@ object EbbinghausUtil {
         TimeUnit.DAYS.toMillis(2),
         TimeUnit.DAYS.toMillis(4),
         TimeUnit.DAYS.toMillis(7),
+        TimeUnit.DAYS.toMillis(15),
     )
 
     /**
      * 返回某等级对应的复习间隔。
-     * 等级 6 的 7 天间隔保留用于等级定义/展示；满级本身不再调度。
+     * 满级（7）的 15 天间隔保留用于等级定义/展示；满级本身不再调度。
      */
     fun getIntervalMillis(level: Int): Long {
         requireLevel(level)
@@ -74,6 +76,9 @@ object EbbinghausUtil {
         requireLevel(currentLevel)
         return currentLevel >= MAX_LEVEL
     }
+
+    /** 全部等级对应的间隔，按等级升序，便于展示与测试。 */
+    fun intervals(): List<Long> = INTERVAL_MILLIS.toList()
 
     private fun requireLevel(level: Int) {
         require(level in MIN_LEVEL..MAX_LEVEL) {
