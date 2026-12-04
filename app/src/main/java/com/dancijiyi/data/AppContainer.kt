@@ -13,6 +13,9 @@ object AppContainer {
     @Volatile
     private var studyRepository: StudyRecordRepository? = null
 
+    @Volatile
+    private var newWordRepository: NewWordRepository? = null
+
     fun wordRepository(context: Context): WordRepository =
         repository ?: synchronized(this) {
             repository ?: WordRepository(
@@ -25,5 +28,12 @@ object AppContainer {
             studyRepository ?: StudyRecordRepository(
                 AppDatabase.getInstance(context.applicationContext).studyRecordDao(),
             ).also { studyRepository = it }
+        }
+
+    fun newWordRepository(context: Context): NewWordRepository =
+        newWordRepository ?: synchronized(this) {
+            newWordRepository ?: NewWordRepository(
+                AppDatabase.getInstance(context.applicationContext).newWordDao(),
+            ).also { newWordRepository = it }
         }
 }

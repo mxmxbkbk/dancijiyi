@@ -145,4 +145,22 @@
     <string name="review_hint">自评后会更新记忆阶段与下次复习时间</string>
     <string name="empty_review_title">今日没有待复习单词</string>
     <string name="empty_review_message">所有到期单词都已复习完，明天再来。</string>
+
+    <!-- 新词学习 -->
+    <string name="title_study">新词学习</string>
+    <string name="menu_study">新词</string>
+    <string name="study_remaining_title">今日剩余新词</string>
+    <string name="study_remaining_placeholder">0</string>
+    <string name="study_remaining_hint">还没有学习记录（复习等级为 0）的单词</string>
+    <string name="study_progress_placeholder">1 / 1</string>
+    <string name="study_progress_format">第 %1$d / %2$d 个</string>
+    <string name="study_badge_new">新词</string>
+    <string name="study_word_placeholder">单词将显示在这里</string>
+    <string name="study_meaning_placeholder">释义将显示在这里</string>
+    <string name="study_reveal">看释义</string>
+    <string name="study_next">下一个</string>
+    <string name="study_finish">完成本轮</string>
+    <string name="study_hint">本期只展示新词队列，记忆等级更新将在后续实现</string>
+    <string name="empty_study_title">没有待学习的新词</string>
+    <string name="empty_study_message">添加或导入单词后，新词会出现在这里。</string>
 </resources>

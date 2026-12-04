@@ -47,6 +47,7 @@ class MainActivity : AppCompatActivity() {
         val onWordList = navController.currentDestination?.id == R.id.wordListFragment
         menu.findItem(R.id.action_import)?.isVisible = onWordList
         menu.findItem(R.id.action_review)?.isVisible = onWordList
+        menu.findItem(R.id.action_study)?.isVisible = onWordList
         return super.onPrepareOptionsMenu(menu)
     }
 
@@ -58,6 +59,11 @@ class MainActivity : AppCompatActivity() {
 
         R.id.action_review -> {
             navController.navigate(R.id.action_wordList_to_review)
+            true
+        }
+
+        R.id.action_study -> {
+            navController.navigate(R.id.action_wordList_to_study)
             true
         }
 

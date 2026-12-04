@@ -284,6 +284,7 @@ CREATE INDEX `index_study_record_nextReviewAt` ON `study_record` (`nextReviewAt`
 | 导入词库 | `insertAll()`、`word` 唯一索引、返回的 rowId；支持批量冲突统计 |
 | 导出词库 | `getAll()` 一次性读取全部单词，按 `word COLLATE NOCASE` 排序 |
 | 复习测试 | `observeDue(now)` 读取到期单词；`updateSchedule()` 写回等级与下次复习时间 |
+| 新词学习 | `NewWordDao.observeNewWords()` 取 `memoryLevel = 0` 且未掌握的单词；本期只读 |
 | 桌面小组件 | 只读的到期数量与今日单词（后续通过 ContentProvider / DataStore） |
 
 当前列表、详情、导入、导出、复习队列与自评写回已接入 Room；复习统计与小组件真实数据仍未接入。

@@ -34,6 +34,8 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun studyRecordDao(): StudyRecordDao
 
+    abstract fun newWordDao(): NewWordDao
+
     /** 确保触发器与回填存在；新建库同样适用。 */
     internal fun ensureStudyRecordInfrastructure() {
         val database = openHelper.writableDatabase

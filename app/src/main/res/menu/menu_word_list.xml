@@ -12,4 +12,9 @@
         android:title="@string/menu_review"
         app:showAsAction="ifRoom" />
 
+    <item
+        android:id="@+id/action_study"
+        android:title="@string/menu_study"
+        app:showAsAction="ifRoom" />
+
 </menu>

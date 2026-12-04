@@ -3,6 +3,7 @@ package com.dancijiyi.ui.common
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.dancijiyi.data.NewWordRepository
 import com.dancijiyi.data.StudyRecordRepository
 import com.dancijiyi.data.WordRepository
 import com.dancijiyi.data.exporter.WordExportManager
@@ -11,6 +12,7 @@ import com.dancijiyi.ui.detail.WordDetailViewModel
 import com.dancijiyi.ui.exporter.ExportViewModel
 import com.dancijiyi.ui.importer.ImportViewModel
 import com.dancijiyi.ui.review.ReviewViewModel
+import com.dancijiyi.ui.study.StudyViewModel
 import com.dancijiyi.ui.wordlist.WordListViewModel
 
 /**
@@ -20,6 +22,7 @@ class AppViewModelFactory(
     private val repository: WordRepository,
     private val appContext: Context,
     private val studyRecordRepository: StudyRecordRepository? = null,
+    private val newWordRepository: NewWordRepository? = null,
 ) : ViewModelProvider.Factory {
 
     @Suppress("UNCHECKED_CAST")
@@ -46,6 +49,13 @@ class AppViewModelFactory(
             ReviewViewModel(
                 repository = requireNotNull(studyRecordRepository) {
                     "ReviewViewModel requires StudyRecordRepository"
+                },
+            ) as T
+
+        modelClass.isAssignableFrom(StudyViewModel::class.java) ->
+            StudyViewModel(
+                repository = requireNotNull(newWordRepository) {
+                    "StudyViewModel requires NewWordRepository"
                 },
             ) as T
 

@@ -20,6 +20,10 @@
         <action
             android:id="@+id/action_wordList_to_review"
             app:destination="@id/reviewFragment" />
+
+        <action
+            android:id="@+id/action_wordList_to_study"
+            app:destination="@id/studyFragment" />
     </fragment>
 
     <fragment
@@ -43,5 +47,10 @@
         android:id="@+id/reviewFragment"
         android:name="com.dancijiyi.ui.review.ReviewFragment"
         android:label="@string/title_review" />
+
+    <fragment
+        android:id="@+id/studyFragment"
+        android:name="com.dancijiyi.ui.study.StudyFragment"
+        android:label="@string/title_study" />
 
 </navigation>
