@@ -69,6 +69,9 @@ dependencies {
     implementation("androidx.room:room-ktx:2.7.2")
     ksp("androidx.room:room-compiler:2.7.2")
 
+    // WorkManager：复习定时提醒
+    implementation("androidx.work:work-runtime-ktx:2.10.5")
+
     // P1 桌面小组件伴生模块
     implementation(project(":widget"))
 

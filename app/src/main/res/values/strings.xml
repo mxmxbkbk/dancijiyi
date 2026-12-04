@@ -182,4 +182,9 @@
     <string name="empty_vocabulary_message">导入 txt/csv 词库文件后，会在这里按词库分组展示。</string>
     <string name="empty_vocabulary_words_title">该词库没有单词</string>
     <string name="empty_vocabulary_words_message">词库下的单词可能已被删除或尚未导入。</string>
+
+    <!-- 复习提醒通知 -->
+    <string name="notification_channel_name">复习提醒</string>
+    <string name="notification_channel_description">到达复习时间时提醒你复习单词</string>
+    <string name="notification_permission_denied">未授予通知权限，复习提醒不会推送，其他功能不受影响。</string>
 </resources>

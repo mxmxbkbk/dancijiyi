@@ -4,6 +4,11 @@
     android:id="@+id/nav_graph"
     app:startDestination="@id/wordListFragment">
 
+    <!-- 通知等外部入口使用的全局跳转 -->
+    <action
+        android:id="@+id/action_global_review"
+        app:destination="@id/reviewFragment" />
+
     <fragment
         android:id="@+id/wordListFragment"
         android:name="com.dancijiyi.ui.wordlist.WordListFragment"

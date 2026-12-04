@@ -232,6 +232,7 @@ Word(
 - v1：`words` 单表基线，见 `1.json`。
 - v2：新增 `study_record` 表与 `MIGRATION_1_2`，见 `2.json`。
 - v3：新增 `vocabulary` 表与 `words.vocabularyId`，见 `3.json`。
+- v4：纯数据修复，表结构不变，见 `4.json`。用 `study_record.nextReviewAt` 回填 `words.reviewAt`，修正早期版本复习后列表待复习数量偏大的问题。
 - 各版本 schema 文件均已纳入版本控制；任何实体变更都必须同时提交新的 schema 文件。
 
 ### 9.2 v2：study_record 表
@@ -257,7 +258,8 @@ CREATE INDEX `index_study_record_nextReviewAt` ON `study_record` (`nextReviewAt`
 - 迁移 `1 -> 2` 会为已有单词回填记录（等级 0，沿用 `words.reviewAt`）。
 - 触发器 `trig_words_insert_study_record` 保证之后新增/导入的单词自动拥有复习记录。
 - 复习自评写回：`updateSchedule(wordId, memoryLevel, nextReviewAt)`，由 `EbbinghausUtil` 计算新等级与时间。
-- 下一等级间隔：认识 → 等级 +1；不认识 → 0（5 分钟）；等级 6 为满级，不再安排复习。
+- 下一等级间隔：认识 → 等级 +1；不认识 → 0（5 分钟）；等级 7 为满级（15 天档位），不再安排复习。
+- 复习写回同时更新 `words.reviewAt`（同一事务），保证列表页「待复习」统计/筛选与复习队列一致。
 
 ### 9.3 v3：vocabulary 表与 words.vocabularyId
 
