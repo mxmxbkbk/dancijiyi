@@ -5,12 +5,21 @@ import androidx.lifecycle.viewModelScope
 import com.dancijiyi.data.DueReviewWord
 import com.dancijiyi.data.NewWordRepository
 import com.dancijiyi.ui.common.toUserMessage
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** 新词学习页的一次性事件。 */
+sealed interface StudyEvent {
+    /** 本轮新词已全部浏览完，携带数量。 */
+    data class Finished(val count: Int) : StudyEvent
+}
 
 /**
  * 新词学习页 ViewModel：查询还没有学习记录（复习等级为 0）的单词并管理队列。
@@ -23,6 +32,9 @@ class StudyViewModel(
 
     private val _uiState = MutableStateFlow(StudyUiState())
     val uiState: StateFlow<StudyUiState> = _uiState.asStateFlow()
+
+    private val _events = MutableSharedFlow<StudyEvent>(extraBufferCapacity = 1)
+    val events: SharedFlow<StudyEvent> = _events.asSharedFlow()
 
     init {
         loadNewWords()
@@ -67,17 +79,21 @@ class StudyViewModel(
         }
     }
 
-    /** 队列内前进到下一张（本期无自评，仅用于浏览）。 */
+    /** 队列内前进到下一张；最后一张之后发出完成事件。 */
     fun nextCard() {
-        _uiState.update { state ->
-            if (state.currentCard == null) {
-                state
-            } else {
-                state.copy(
-                    currentIndex = state.currentIndex + 1,
-                    isAnswerRevealed = false,
-                )
-            }
+        val state = _uiState.value
+        if (state.currentCard == null) return
+
+        val nextIndex = state.currentIndex + 1
+        _uiState.update {
+            it.copy(
+                currentIndex = nextIndex,
+                isAnswerRevealed = false,
+            )
+        }
+
+        if (nextIndex >= state.queue.size) {
+            _events.tryEmit(StudyEvent.Finished(state.queue.size))
         }
     }
 

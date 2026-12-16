@@ -172,6 +172,7 @@
     <string name="title_vocabulary">词库管理</string>
     <string name="title_vocabulary_detail">词库单词</string>
     <string name="menu_vocabulary">词库</string>
+    <string name="menu_settings">设置</string>
     <string name="vocabulary_summary_placeholder">0 个词库 · 0 个单词</string>
     <string name="vocabulary_summary_format">%1$d 个词库 · %2$d 个单词</string>
     <string name="vocabulary_count_format">%1$d 个单词</string>
@@ -186,6 +187,28 @@
     <string name="empty_vocabulary_message">导入 txt/csv 词库文件后，会在这里按词库分组展示。</string>
     <string name="empty_vocabulary_words_title">该词库没有单词</string>
     <string name="empty_vocabulary_words_message">词库下的单词可能已被删除或尚未导入。</string>
+
+    <!-- 设置 -->
+    <string name="title_settings">设置</string>
+    <string name="settings_section_reminder">复习提醒</string>
+    <string name="settings_reminder_title">到期提醒通知</string>
+    <string name="settings_reminder_summary">有单词到达复习时间时推送通知</string>
+    <string name="settings_reminder_on">已开启复习提醒</string>
+    <string name="settings_reminder_off">已关闭复习提醒</string>
+    <string name="settings_open_notification_settings">打开系统通知设置</string>
+    <string name="settings_notification_settings_failed">无法打开系统通知设置，请到系统设置中手动开启</string>
+    <string name="settings_section_data">数据</string>
+    <string name="settings_export_title">导出词库</string>
+    <string name="settings_export_summary">把全部单词导出为 CSV / TXT，保存到下载目录</string>
+    <string name="settings_section_about">关于</string>
+    <string name="settings_about_app">单词记忆</string>
+    <string name="settings_version_format">版本 %1$s</string>
+    <string name="settings_about_privacy">单词数据仅保存在本机，不上传服务器；卸载应用会同时删除本地数据。</string>
+
+    <!-- 新词学习完成 -->
+    <string name="study_finished_title">本轮学习完成</string>
+    <string name="study_finished_message">本次学习 %1$d 个新词。</string>
+    <string name="study_finished_back">返回首页</string>
 
     <!-- 复习提醒通知 -->
     <string name="notification_channel_name">复习提醒</string>

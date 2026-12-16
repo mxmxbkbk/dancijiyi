@@ -16,6 +16,7 @@ import com.dancijiyi.databinding.FragmentStudyBinding
 import com.dancijiyi.ui.common.AppViewModelFactory
 import com.dancijiyi.ui.common.ScreenStateController
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 
@@ -47,6 +48,31 @@ class StudyFragment : Fragment(R.layout.fragment_study) {
         setupEmptyState()
         setupActions()
         observeUiState()
+        observeEvents()
+    }
+
+    private fun observeEvents() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.events.collect { event ->
+                    when (event) {
+                        is StudyEvent.Finished -> showFinishedDialog(event.count)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showFinishedDialog(count: Int) {
+        if (!isAdded) return
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.study_finished_title)
+            .setMessage(getString(R.string.study_finished_message, count))
+            .setPositiveButton(R.string.study_finished_back) { _, _ ->
+                findNavController().navigateUp()
+            }
+            .setNegativeButton(R.string.action_ok, null)
+            .show()
     }
 
     private fun setupActions() {

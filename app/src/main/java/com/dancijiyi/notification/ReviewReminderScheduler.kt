@@ -7,6 +7,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.dancijiyi.data.AppContainer
+import com.dancijiyi.data.settings.AppSettings
 import java.util.concurrent.TimeUnit
 
 /**
@@ -63,6 +64,11 @@ object ReviewReminderScheduler {
 
     /** 应用启动时调用：注册周期任务并刷新一次性任务。 */
     suspend fun schedule(context: Context) {
+        // 设置里关闭复习提醒后，不再注册任务，并清掉已排期的提醒。
+        if (!AppSettings(context).isReminderEnabled()) {
+            cancelAll(context)
+            return
+        }
         ensurePeriodic(context)
         refreshNext(context)
     }

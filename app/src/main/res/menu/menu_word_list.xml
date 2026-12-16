@@ -22,4 +22,9 @@
         android:title="@string/menu_vocabulary"
         app:showAsAction="ifRoom" />
 
+    <item
+        android:id="@+id/action_settings"
+        android:title="@string/menu_settings"
+        app:showAsAction="ifRoom" />
+
 </menu>

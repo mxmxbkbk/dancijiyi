@@ -9,7 +9,7 @@
 
 ## 功能清单
 
-### 已搭建（v0.14）
+### 已搭建（v0.15）
 
 - [x] 单 Activity + Navigation 导航，首页 / 详情 / 导入 / 复习四页可互相跳转
 - [x] 四个页面 UI 骨架：Material 3、ViewBinding、空状态、加载状态
@@ -28,6 +28,7 @@
 - [x] 统一权限守卫与页面状态：申请/解释/去设置/降级，加载/空/错误（可重试）三态统一
 - [x] 桌面小组件读取主 App 数据：ContentProvider 共享待复习数与今日单词，WorkManager 每 30 分钟刷新，点击进复习页
 - [x] 小组件快捷入口：「添加单词」「开始复习」，数据变更后主动刷新，刷新失败保留旧内容
+- [x] 设置页：复习提醒开关（真实取消/恢复任务）、导出词库、版本与隐私说明；新词学习结束有完成弹窗
 - [x] 基础异常捕获：数据库/IO 异常转换为提示，不直接崩溃
 - [x] `widget` P1 桌面小组件模块：示例单词卡片（AppWidgetProvider + RemoteViews）
 - [x] Word 数据实体、Room schema、需求文档与数据模型说明
@@ -89,6 +90,13 @@
 - 刷新：App 回到前台立即刷新 + WorkManager 每 30 分钟兜底；列表数据变化、复习完成、导入成功时也会主动刷新；`ACTION_REFRESH` 广播可手动触发。
 - 交互：点击整卡或「开始复习」→ 复习页；点击「添加单词」→ 列表页并弹出添加对话框（`destination=add` 经 `AppActionBus` 传递）。
 - 容错：数据读取与 RemoteViews 更新都包在 `runCatching` 中，失败时保留旧内容不崩溃。
+
+## 设置
+
+- 入口：单词列表顶栏「设置」。
+- 复习提醒开关：关闭后调用 `ReviewReminderScheduler.cancelAll` 取消 WorkManager 任务，开启后重新注册；开关值存 `app_settings`。
+- 导出：复用 CSV/TXT 导出流程（MediaStore / 旧版下载目录）。
+- 关于：版本号取自 `BuildConfig.VERSION_NAME`，附本地存储与隐私说明。
 
 ## 新词学习（尚未开始学习）
 
@@ -226,3 +234,4 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 - 权限与状态统一提交：`feat: 统一权限降级、空态/加载/异常UI，修复协程生命周期泄漏`
 - 小组件数据互通提交：`feat: 桌面小组件读取主App单词数据，展示待复习数量，点击跳转App`
 - 小组件快捷入口提交：`feat: 小组件增加快捷入口，数据变更主动刷新小组件UI`
+- 设置与打磨提交：`refactor: 主AppUI打磨，代码规范重构，修复已知bug`
