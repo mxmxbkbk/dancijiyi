@@ -84,7 +84,8 @@
 
 - 模块：`widget`（library，随 app 一起打包），`WordWidgetProvider` + RemoteViews 布局。
 - 数据：主 App 的 `WordDataProvider`（authority `com.dancijiyi.provider`，`exported=false`）通过 `ContentResolver.call("summary")` 返回待复习数量、总词数、焦点单词。
-- 展示：有待复习时显示「待复习 N 个」+ 到期单词；否则显示最近添加的单词；词库为空显示引导文案。
+- 展示：3×2 尺寸；有待复习时显示「待复习 N 个」+ 到期单词；否则显示最近添加的单词；词库为空显示引导文案。
+- 快捷入口：底部「添加单词」「开始复习」两个按钮；按钮高度由权重撑满剩余空间，避免 RemoteViews 中 `wrap_content` 高度塌缩导致文字被裁掉。
 - 刷新：App 回到前台立即刷新 + WorkManager 每 30 分钟兜底；列表数据变化、复习完成、导入成功时也会主动刷新；`ACTION_REFRESH` 广播可手动触发。
 - 交互：点击整卡或「开始复习」→ 复习页；点击「添加单词」→ 列表页并弹出添加对话框（`destination=add` 经 `AppActionBus` 传递）。
 - 容错：数据读取与 RemoteViews 更新都包在 `runCatching` 中，失败时保留旧内容不崩溃。

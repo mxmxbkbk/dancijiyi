@@ -10,7 +10,7 @@ import android.os.Bundle
 import android.widget.RemoteViews
 
 /**
- * P1 桌面小组件：展示待复习数量与今日单词，点击进入主 App 复习页。
+ * P1 桌面小组件：展示待复习数量与今日单词，提供「添加单词」「开始复习」快捷入口。
  *
  * 数据通过主 App 的 ContentProvider 读取；读取失败时退化为空状态，不影响桌面渲染。
  */
@@ -54,6 +54,19 @@ class WordWidgetProvider : AppWidgetProvider() {
                 R.id.widget_word_meaning,
                 snapshot.meaning ?: context.getString(R.string.widget_empty_meaning),
             )
+
+            // 按钮文字与颜色在运行时显式设置，避免不同桌面默认样式差异导致文字不可见。
+            setTextViewText(
+                R.id.widget_action_add,
+                context.getString(R.string.widget_action_add),
+            )
+            setTextColor(R.id.widget_action_add, BUTTON_TEXT_COLOR)
+            setTextViewText(
+                R.id.widget_action_review,
+                context.getString(R.string.widget_action_review),
+            )
+            setTextColor(R.id.widget_action_review, BUTTON_TEXT_COLOR)
+
             setOnClickPendingIntent(
                 R.id.widget_root,
                 appPendingIntent(context, WidgetContract.DESTINATION_REVIEW, REQUEST_CODE_OPEN),
@@ -110,6 +123,9 @@ class WordWidgetProvider : AppWidgetProvider() {
         private const val REQUEST_CODE_OPEN = 3001
         private const val REQUEST_CODE_REVIEW = 3002
         private const val REQUEST_CODE_ADD = 3003
+
+        /** 按钮文字颜色：白色（按钮背景为深色）。 */
+        private const val BUTTON_TEXT_COLOR = 0xFFFFFFFF.toInt()
 
         /** 立即刷新所有已添加的小组件实例。 */
         fun refreshAll(context: Context) {
