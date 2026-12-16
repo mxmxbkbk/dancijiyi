@@ -76,4 +76,9 @@ dependencies {
     implementation(project(":widget"))
 
     testImplementation("junit:junit:4.13.2")
+
+    // 设备内测试：ContentProvider 与小组件 RemoteViews 校验
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:core-ktx:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit-ktx:1.2.1")
 }
