@@ -13,8 +13,11 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.dancijiyi.R
 import com.dancijiyi.data.AppContainer
+import com.dancijiyi.data.Word
 import com.dancijiyi.data.exporter.ExportFormat
 import com.dancijiyi.databinding.FragmentWordListBinding
+import com.dancijiyi.ui.common.AppAction
+import com.dancijiyi.ui.common.AppActionBus
 import com.dancijiyi.ui.common.AppViewModelFactory
 import com.dancijiyi.ui.common.ScreenStateController
 import com.dancijiyi.ui.common.WordEditorDialog
@@ -23,6 +26,7 @@ import com.dancijiyi.ui.common.permission.PermissionGuard
 import com.dancijiyi.ui.exporter.ExportEvent
 import com.dancijiyi.ui.exporter.ExportUiState
 import com.dancijiyi.ui.exporter.ExportViewModel
+import com.dancijiyi.widgetsync.WidgetRefreshScheduler
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -38,6 +42,9 @@ class WordListFragment : Fragment(R.layout.fragment_word_list) {
 
     private lateinit var wordAdapter: WordAdapter
     private lateinit var states: ScreenStateController
+
+    /** 上次同步给小组件的单词内容签名。 */
+    private var lastWidgetSignature: String? = null
 
     /** 导出前的存储写入权限：统一走 PermissionGuard。 */
     private val writeStorageGuard = PermissionGuard.forFragment(
@@ -143,6 +150,31 @@ class WordListFragment : Fragment(R.layout.fragment_word_list) {
                 viewModel.uiState.collect(::render)
             }
         }
+        // 来自通知/小组件的一次性动作：打开添加单词。
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                AppActionBus.pendingAction.collect { action ->
+                    if (action == AppAction.OPEN_ADD_WORD) {
+                        AppActionBus.consume(AppAction.OPEN_ADD_WORD)
+                        showAddDialog()
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * 数据变化后主动刷新桌面小组件。
+     *
+     * 用单词内容签名比较，避免同一批数据重复刷新 RemoteViews。
+     */
+    private fun syncWidgetIfChanged(words: List<Word>) {
+        val signature = words.joinToString(separator = "|") {
+            "${it.id}:${it.word}:${it.meaning}:${it.mastered}"
+        }
+        if (signature == lastWidgetSignature) return
+        lastWidgetSignature = signature
+        runCatching { WidgetRefreshScheduler.refreshNow(requireContext().applicationContext) }
     }
 
     private fun observeExport() {
@@ -192,6 +224,7 @@ class WordListFragment : Fragment(R.layout.fragment_word_list) {
 
         syncFilterChip(state.filter)
         wordAdapter.submitList(state.words)
+        syncWidgetIfChanged(state.words)
         binding.listSummary.text = getString(
             R.string.list_summary_format,
             state.totalCount,

@@ -13,6 +13,8 @@ import androidx.navigation.ui.navigateUp
 import androidx.navigation.ui.setupActionBarWithNavController
 import com.dancijiyi.notification.ReviewReminderNotifier
 import com.dancijiyi.notification.ReviewReminderScheduler
+import com.dancijiyi.ui.common.AppAction
+import com.dancijiyi.ui.common.AppActionBus
 import com.dancijiyi.ui.common.permission.AppPermission
 import com.dancijiyi.ui.common.permission.PermissionGuard
 import com.dancijiyi.widget.WidgetContract
@@ -74,14 +76,25 @@ class MainActivity : AppCompatActivity() {
         WidgetRefreshScheduler.refreshNow(applicationContext)
     }
 
-    /** 从通知点进来时直接跳到复习页。 */
+    /** 从通知/小组件点进来时跳到对应页面。 */
     private fun handleIntent(intent: Intent?) {
         val destination = intent?.getStringExtra(EXTRA_DESTINATION) ?: return
-        if (destination != DESTINATION_REVIEW) return
-
         intent.removeExtra(EXTRA_DESTINATION)
-        if (navController.currentDestination?.id != R.id.reviewFragment) {
-            navController.navigate(R.id.action_global_review)
+
+        when (destination) {
+            DESTINATION_REVIEW -> {
+                if (navController.currentDestination?.id != R.id.reviewFragment) {
+                    navController.navigate(R.id.action_global_review)
+                }
+            }
+
+            DESTINATION_ADD -> {
+                // 回到列表页，再由列表页弹出「添加单词」。
+                if (navController.currentDestination?.id != R.id.wordListFragment) {
+                    navController.popBackStack(R.id.wordListFragment, false)
+                }
+                AppActionBus.post(AppAction.OPEN_ADD_WORD)
+            }
         }
     }
 
@@ -136,5 +149,6 @@ class MainActivity : AppCompatActivity() {
         /** 与小组件共用的跳转参数，避免两边各写一份字符串。 */
         const val EXTRA_DESTINATION = WidgetContract.EXTRA_DESTINATION
         const val DESTINATION_REVIEW = WidgetContract.DESTINATION_REVIEW
+        const val DESTINATION_ADD = WidgetContract.DESTINATION_ADD
     }
 }

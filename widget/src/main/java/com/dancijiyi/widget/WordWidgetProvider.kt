@@ -54,29 +54,34 @@ class WordWidgetProvider : AppWidgetProvider() {
                 R.id.widget_word_meaning,
                 snapshot.meaning ?: context.getString(R.string.widget_empty_meaning),
             )
-            setTextViewText(
-                R.id.widget_caption,
-                context.getString(
-                    when (state) {
-                        WidgetDisplayState.DUE -> R.string.widget_caption_review
-                        WidgetDisplayState.NO_DUE -> R.string.widget_caption_open
-                        WidgetDisplayState.EMPTY -> R.string.widget_caption_add
-                    },
-                ),
+            setOnClickPendingIntent(
+                R.id.widget_root,
+                appPendingIntent(context, WidgetContract.DESTINATION_REVIEW, REQUEST_CODE_OPEN),
             )
-            setOnClickPendingIntent(R.id.widget_root, openAppIntent(context))
+            setOnClickPendingIntent(
+                R.id.widget_action_review,
+                appPendingIntent(context, WidgetContract.DESTINATION_REVIEW, REQUEST_CODE_REVIEW),
+            )
+            setOnClickPendingIntent(
+                R.id.widget_action_add,
+                appPendingIntent(context, WidgetContract.DESTINATION_ADD, REQUEST_CODE_ADD),
+            )
         }
 
-    /** 点击进入主 App 复习页。 */
-    private fun openAppIntent(context: Context): PendingIntent {
+    /** 打开主 App 指定页面。 */
+    private fun appPendingIntent(
+        context: Context,
+        destination: String,
+        requestCode: Int,
+    ): PendingIntent {
         val intent = Intent().apply {
             setClassName(context.packageName, WidgetContract.MAIN_ACTIVITY_CLASS)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra(WidgetContract.EXTRA_DESTINATION, WidgetContract.DESTINATION_REVIEW)
+            putExtra(WidgetContract.EXTRA_DESTINATION, destination)
         }
         return PendingIntent.getActivity(
             context,
-            REQUEST_CODE,
+            requestCode,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -102,7 +107,9 @@ class WordWidgetProvider : AppWidgetProvider() {
         /** 主 App 数据变更后广播该 action，触发小组件刷新。 */
         const val ACTION_REFRESH = "com.dancijiyi.widget.ACTION_REFRESH"
 
-        private const val REQUEST_CODE = 3001
+        private const val REQUEST_CODE_OPEN = 3001
+        private const val REQUEST_CODE_REVIEW = 3002
+        private const val REQUEST_CODE_ADD = 3003
 
         /** 立即刷新所有已添加的小组件实例。 */
         fun refreshAll(context: Context) {

@@ -9,7 +9,7 @@
 
 ## 功能清单
 
-### 已搭建（v0.13）
+### 已搭建（v0.14）
 
 - [x] 单 Activity + Navigation 导航，首页 / 详情 / 导入 / 复习四页可互相跳转
 - [x] 四个页面 UI 骨架：Material 3、ViewBinding、空状态、加载状态
@@ -27,6 +27,7 @@
 - [x] 复习提醒通知：WorkManager 周期 + 到期一次性任务，系统通知直达复习页，无权限时降级
 - [x] 统一权限守卫与页面状态：申请/解释/去设置/降级，加载/空/错误（可重试）三态统一
 - [x] 桌面小组件读取主 App 数据：ContentProvider 共享待复习数与今日单词，WorkManager 每 30 分钟刷新，点击进复习页
+- [x] 小组件快捷入口：「添加单词」「开始复习」，数据变更后主动刷新，刷新失败保留旧内容
 - [x] 基础异常捕获：数据库/IO 异常转换为提示，不直接崩溃
 - [x] `widget` P1 桌面小组件模块：示例单词卡片（AppWidgetProvider + RemoteViews）
 - [x] Word 数据实体、Room schema、需求文档与数据模型说明
@@ -84,8 +85,9 @@
 - 模块：`widget`（library，随 app 一起打包），`WordWidgetProvider` + RemoteViews 布局。
 - 数据：主 App 的 `WordDataProvider`（authority `com.dancijiyi.provider`，`exported=false`）通过 `ContentResolver.call("summary")` 返回待复习数量、总词数、焦点单词。
 - 展示：有待复习时显示「待复习 N 个」+ 到期单词；否则显示最近添加的单词；词库为空显示引导文案。
-- 刷新：App 回到前台立即刷新 + WorkManager 每 30 分钟兜底；`ACTION_REFRESH` 广播可主动触发。
-- 交互：点击小组件通过 `PendingIntent` 打开主 App 并直达复习页。
+- 刷新：App 回到前台立即刷新 + WorkManager 每 30 分钟兜底；列表数据变化、复习完成、导入成功时也会主动刷新；`ACTION_REFRESH` 广播可手动触发。
+- 交互：点击整卡或「开始复习」→ 复习页；点击「添加单词」→ 列表页并弹出添加对话框（`destination=add` 经 `AppActionBus` 传递）。
+- 容错：数据读取与 RemoteViews 更新都包在 `runCatching` 中，失败时保留旧内容不崩溃。
 
 ## 新词学习（尚未开始学习）
 
@@ -222,3 +224,4 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 - 复习提醒提交：`feat: WorkManager实现复习定时通知，通知跳转复习页面`
 - 权限与状态统一提交：`feat: 统一权限降级、空态/加载/异常UI，修复协程生命周期泄漏`
 - 小组件数据互通提交：`feat: 桌面小组件读取主App单词数据，展示待复习数量，点击跳转App`
+- 小组件快捷入口提交：`feat: 小组件增加快捷入口，数据变更主动刷新小组件UI`

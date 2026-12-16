@@ -16,6 +16,7 @@ import com.dancijiyi.databinding.FragmentReviewBinding
 import com.dancijiyi.ui.common.AppViewModelFactory
 import com.dancijiyi.ui.common.ScreenStateController
 import com.dancijiyi.ui.common.formatTimestamp
+import com.dancijiyi.widgetsync.WidgetRefreshScheduler
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -144,7 +145,13 @@ class ReviewFragment : Fragment(R.layout.fragment_review) {
 
     private fun handleEvent(event: ReviewEvent) {
         when (event) {
-            is ReviewEvent.Finished -> showFinishedDialog(event.completedCount)
+            is ReviewEvent.Finished -> {
+                // 复习写回后立即同步桌面小组件。
+                runCatching {
+                    WidgetRefreshScheduler.refreshNow(requireContext().applicationContext)
+                }
+                showFinishedDialog(event.completedCount)
+            }
             is ReviewEvent.Error -> Snackbar.make(
                 binding.root,
                 event.message,

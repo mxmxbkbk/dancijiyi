@@ -26,6 +26,7 @@ object WidgetContract {
     /** 点击小组件跳转主 App 的页面参数。 */
     const val EXTRA_DESTINATION = "destination"
     const val DESTINATION_REVIEW = "review"
+    const val DESTINATION_ADD = "add"
 
     /** 主 App 的入口 Activity 类名，避免 widget 模块反向依赖 app 模块。 */
     const val MAIN_ACTIVITY_CLASS = "com.dancijiyi.MainActivity"

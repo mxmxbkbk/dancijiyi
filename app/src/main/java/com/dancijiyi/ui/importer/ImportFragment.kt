@@ -16,6 +16,7 @@ import com.dancijiyi.databinding.FragmentImportBinding
 import com.dancijiyi.ui.common.AppViewModelFactory
 import com.dancijiyi.ui.common.permission.AppPermission
 import com.dancijiyi.ui.common.permission.PermissionGuard
+import com.dancijiyi.widgetsync.WidgetRefreshScheduler
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 
@@ -137,6 +138,12 @@ class ImportFragment : Fragment(R.layout.fragment_import) {
     }
 
     private fun showResultDialog(result: ImportEvent.Result) {
+        // 导入完成后主动刷新桌面小组件。
+        if (result.inserted > 0) {
+            runCatching {
+                WidgetRefreshScheduler.refreshNow(requireContext().applicationContext)
+            }
+        }
         val title = if (
             result.inserted > 0 ||
             (result.inserted == 0 && result.skipped > 0 && result.failed == 0)

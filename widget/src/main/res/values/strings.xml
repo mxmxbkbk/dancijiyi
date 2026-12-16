@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_name">单词记忆 · 今日单词</string>
-    <string name="widget_description">在桌面查看待复习数量与今日单词</string>
+    <string name="widget_description">在桌面查看待复习数量与今日单词，一键添加或开始复习</string>
     <string name="widget_due_count">待复习 %1$d 个</string>
     <string name="widget_due_none">今日无待复习</string>
     <string name="widget_empty_word">还没有单词</string>
     <string name="widget_empty_meaning">导入或添加单词后会显示在这里</string>
-    <string name="widget_caption_review">点击开始复习</string>
-    <string name="widget_caption_open">点击查看单词</string>
-    <string name="widget_caption_add">点击添加单词</string>
+    <string name="widget_action_add">添加单词</string>
+    <string name="widget_action_review">开始复习</string>
 </resources>
