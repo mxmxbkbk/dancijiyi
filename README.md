@@ -6,6 +6,10 @@
 
 - [需求文档：用户角色、功能清单、页面结构](docs/requirements.md)
 - [数据模型说明：Word、Room 表结构、DAO 契约](docs/data-model.md)
+- [开发文档：架构、数据库、算法、小组件、权限](docs/development.md)
+- [测试报告：单元测试、设备内测试、手工验收](docs/test-report.md)
+- [迭代记录：21 次提交与关键决策](docs/iteration.md)
+- [答辩 PPT 大纲（10 页）](docs/ppt-outline.md)
 
 ## 功能清单
 
@@ -235,3 +239,4 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 - 小组件数据互通提交：`feat: 桌面小组件读取主App单词数据，展示待复习数量，点击跳转App`
 - 小组件快捷入口提交：`feat: 小组件增加快捷入口，数据变更主动刷新小组件UI`
 - 设置与打磨提交：`refactor: 主AppUI打磨，代码规范重构，修复已知bug`
+- 文档与测试报告提交：`docs: 补充开发文档、测试报告、迭代说明，准备PPT材料`
