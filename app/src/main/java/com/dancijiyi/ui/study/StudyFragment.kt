@@ -14,6 +14,7 @@ import com.dancijiyi.R
 import com.dancijiyi.data.AppContainer
 import com.dancijiyi.databinding.FragmentStudyBinding
 import com.dancijiyi.ui.common.AppViewModelFactory
+import com.dancijiyi.ui.common.ScreenStateController
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
@@ -36,9 +37,12 @@ class StudyFragment : Fragment(R.layout.fragment_study) {
         )
     }
 
+    private lateinit var states: ScreenStateController
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentStudyBinding.bind(view)
+        states = ScreenStateController(binding.root, binding.studyContent)
 
         setupEmptyState()
         setupActions()
@@ -73,21 +77,24 @@ class StudyFragment : Fragment(R.layout.fragment_study) {
     private fun render(state: StudyUiState) {
         val hasCard = state.currentCard != null && !state.isFinished
 
-        binding.root.findViewById<View>(R.id.loading_state).isVisible = state.isLoading
-        binding.root.findViewById<View>(R.id.empty_state).isVisible = state.isEmpty
-        binding.studyContent.isVisible = hasCard
+        when {
+            state.isLoading -> states.showLoading()
+            !hasCard && state.errorMessage != null -> states.showError(
+                state.errorMessage,
+                onRetry = viewModel::loadNewWords,
+            )
+
+            state.isEmpty || (!hasCard && !state.isLoading) -> states.showEmpty()
+            else -> states.showContent()
+        }
+
+        binding.studyRemainingCount.text = state.remainingCount.toString()
 
         if (!hasCard) {
-            binding.studyRemainingCount.text = state.remainingCount.toString()
-            state.errorMessage?.let { message ->
-                Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
-                viewModel.consumeError()
-            }
             return
         }
 
         val card = state.currentCard!!
-        binding.studyRemainingCount.text = state.remainingCount.toString()
         binding.studyProgressText.text = getString(
             R.string.study_progress_format,
             (state.currentIndex + 1).coerceAtMost(state.queue.size),

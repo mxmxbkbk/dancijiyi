@@ -36,6 +36,13 @@ class VocabularyDetailViewModel(
 
     private var loadedVocabularyId: Long? = null
 
+    /** 出错页的「重试」：清空错误并重新订阅。 */
+    fun retry() {
+        val id = loadedVocabularyId ?: return
+        loadedVocabularyId = null
+        load(id)
+    }
+
     fun load(vocabularyId: Long) {
         if (loadedVocabularyId == vocabularyId) return
         loadedVocabularyId = vocabularyId

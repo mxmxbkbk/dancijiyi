@@ -38,6 +38,12 @@ class VocabularyListViewModel(
         observeVocabularies()
     }
 
+    /** 出错页的「重试」：清空错误并重新订阅词库列表。 */
+    fun retry() {
+        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+        observeVocabularies()
+    }
+
     private fun observeVocabularies() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }

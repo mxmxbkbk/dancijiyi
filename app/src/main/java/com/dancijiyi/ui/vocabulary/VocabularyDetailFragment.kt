@@ -14,6 +14,7 @@ import com.dancijiyi.R
 import com.dancijiyi.data.AppContainer
 import com.dancijiyi.databinding.FragmentVocabularyDetailBinding
 import com.dancijiyi.ui.common.AppViewModelFactory
+import com.dancijiyi.ui.common.ScreenStateController
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
@@ -35,10 +36,12 @@ class VocabularyDetailFragment : Fragment(R.layout.fragment_vocabulary_detail) {
     }
 
     private lateinit var adapter: VocabularyWordAdapter
+    private lateinit var states: ScreenStateController
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentVocabularyDetailBinding.bind(view)
+        states = ScreenStateController(binding.root, binding.vocabularyWordContent)
 
         adapter = VocabularyWordAdapter()
         binding.vocabularyWordRecycler.adapter = adapter
@@ -72,9 +75,16 @@ class VocabularyDetailFragment : Fragment(R.layout.fragment_vocabulary_detail) {
     }
 
     private fun render(state: VocabularyDetailUiState) {
-        binding.root.findViewById<View>(R.id.loading_state).isVisible = state.isLoading
-        binding.root.findViewById<View>(R.id.empty_state).isVisible = state.isEmpty
-        binding.vocabularyWordContent.isVisible = !state.isLoading && state.words.isNotEmpty()
+        when {
+            state.isLoading -> states.showLoading()
+            state.errorMessage != null && state.words.isEmpty() -> states.showError(
+                state.errorMessage,
+                onRetry = viewModel::retry,
+            )
+
+            state.words.isEmpty() -> states.showEmpty()
+            else -> states.showContent()
+        }
 
         binding.vocabularyWordSummary.text = getString(
             R.string.vocabulary_word_summary_format,
@@ -83,8 +93,8 @@ class VocabularyDetailFragment : Fragment(R.layout.fragment_vocabulary_detail) {
         )
         adapter.submitList(state.words)
 
-        state.errorMessage?.let { message ->
-            Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
+        if (state.errorMessage != null && state.words.isNotEmpty()) {
+            Snackbar.make(binding.root, state.errorMessage, Snackbar.LENGTH_LONG).show()
             viewModel.consumeError()
         }
     }

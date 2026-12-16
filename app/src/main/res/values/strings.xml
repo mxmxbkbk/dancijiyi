@@ -36,17 +36,29 @@
     <string name="export_success_title">导出完成</string>
     <string name="export_success_message">文件已保存到：\n%1$s</string>
     <string name="export_failure_title">导出失败</string>
-    <string name="export_permission_title">需要存储写入权限</string>
-    <string name="export_permission_message">未授予写入下载目录的权限，无法导出文件。请到系统设置开启权限后重试。</string>
-    <string name="export_permission_rationale">导出词库需要写入下载目录的权限。</string>
-    <string name="export_permission_settings">去设置</string>
-    <string name="export_permission_continue">继续</string>
 
     <!-- 通用状态 -->
     <string name="state_loading">加载中…</string>
+    <string name="state_error_title">出了点问题</string>
+    <string name="state_error_default_message">操作失败，请稍后重试。</string>
+    <string name="action_retry">重试</string>
     <string name="empty_default_title">暂无内容</string>
     <string name="empty_default_message">这里还没有内容</string>
     <string name="content_desc_empty_icon">空状态图标</string>
+
+    <!-- 统一权限提示 -->
+    <string name="permission_read_storage_title">需要文件读取权限</string>
+    <string name="permission_read_storage_message">未授予存储读取权限，无法直接读取本地文件。可以在系统设置中开启，或改用系统文件选择器（无需权限）。</string>
+    <string name="permission_read_storage_rationale">读取 txt/csv 词库需要存储读取权限。</string>
+    <string name="permission_write_storage_title">需要存储写入权限</string>
+    <string name="permission_write_storage_message">未授予写入下载目录的权限，无法导出文件。请在系统设置中开启后重试。</string>
+    <string name="permission_write_storage_rationale">导出词库需要写入下载目录的权限。</string>
+    <string name="permission_notification_title">需要通知权限</string>
+    <string name="permission_notification_message">未授予通知权限，复习提醒不会推送。其他功能不受影响，可在系统设置中随时开启。</string>
+    <string name="permission_notification_rationale">开启通知后，到达复习时间会提醒你复习单词。</string>
+    <string name="permission_continue">继续</string>
+    <string name="permission_open_settings">去设置</string>
+    <string name="permission_use_fallback">使用其他方式</string>
 
     <!-- 记忆阶段 / 状态 -->
     <string name="stage_new">新词</string>
@@ -107,14 +119,6 @@
     <string name="import_result_failure_title">导入失败</string>
     <string name="import_result_message">成功 %1$d 条，跳过重复 %2$d 条，失败 %3$d 条。</string>
     <string name="action_ok">知道了</string>
-
-    <!-- 导入权限 -->
-    <string name="import_permission_title">需要文件读取权限</string>
-    <string name="import_permission_message">未授予存储读取权限，无法直接读取本地文件。你可以去设置开启，或改用系统文件选择器（无需权限）。</string>
-    <string name="import_permission_rationale">读取 txt/csv 词库需要存储读取权限。</string>
-    <string name="import_permission_settings">去设置</string>
-    <string name="import_permission_use_picker">使用系统选择器</string>
-    <string name="import_permission_continue">继续</string>
 
     <string name="empty_import_title">暂无导入内容</string>
     <string name="empty_import_message">选择文件后开始解析。</string>
@@ -186,5 +190,4 @@
     <!-- 复习提醒通知 -->
     <string name="notification_channel_name">复习提醒</string>
     <string name="notification_channel_description">到达复习时间时提醒你复习单词</string>
-    <string name="notification_permission_denied">未授予通知权限，复习提醒不会推送，其他功能不受影响。</string>
 </resources>

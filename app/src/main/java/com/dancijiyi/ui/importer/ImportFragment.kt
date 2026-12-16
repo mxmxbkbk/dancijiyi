@@ -1,15 +1,9 @@
 package com.dancijiyi.ui.importer
 
-import android.Manifest
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -20,6 +14,8 @@ import com.dancijiyi.R
 import com.dancijiyi.data.AppContainer
 import com.dancijiyi.databinding.FragmentImportBinding
 import com.dancijiyi.ui.common.AppViewModelFactory
+import com.dancijiyi.ui.common.permission.AppPermission
+import com.dancijiyi.ui.common.permission.PermissionGuard
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 
@@ -41,14 +37,11 @@ class ImportFragment : Fragment(R.layout.fragment_import) {
             uri?.let(viewModel::loadFile)
         }
 
-    private val permissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) {
-                openPicker()
-            } else {
-                showPermissionDeniedDialog()
-            }
-        }
+    /** 读取本地文件权限：统一走 PermissionGuard，拒绝时降级到系统文件选择器。 */
+    private val readStorageGuard = PermissionGuard.forFragment(
+        this,
+        AppPermission.READ_STORAGE,
+    )
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -71,17 +64,10 @@ class ImportFragment : Fragment(R.layout.fragment_import) {
             return
         }
 
-        val permission = Manifest.permission.READ_EXTERNAL_STORAGE
-        when {
-            ContextCompat.checkSelfPermission(
-                requireContext(),
-                permission,
-            ) == PackageManager.PERMISSION_GRANTED -> openPicker()
-
-            shouldShowRequestPermissionRationale(permission) -> showPermissionRationale()
-
-            else -> permissionLauncher.launch(permission)
-        }
+        readStorageGuard.request(
+            onGranted = { openPicker() },
+            onDeniedFallback = { openPicker() },
+        )
     }
 
     private fun openPicker() {
@@ -93,38 +79,6 @@ class ImportFragment : Fragment(R.layout.fragment_import) {
                 "application/octet-stream",
             ),
         )
-    }
-
-    private fun showPermissionRationale() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.import_permission_title)
-            .setMessage(R.string.import_permission_rationale)
-            .setPositiveButton(R.string.import_permission_continue) { _, _ ->
-                permissionLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
-            }
-            .setNegativeButton(R.string.action_cancel, null)
-            .show()
-    }
-
-    private fun showPermissionDeniedDialog() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.import_permission_title)
-            .setMessage(R.string.import_permission_message)
-            .setPositiveButton(R.string.import_permission_settings) { _, _ ->
-                openAppSettings()
-            }
-            .setNegativeButton(R.string.import_permission_use_picker) { _, _ ->
-                openPicker()
-            }
-            .show()
-    }
-
-    private fun openAppSettings() {
-        val intent = Intent(
-            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-            Uri.fromParts("package", requireContext().packageName, null),
-        )
-        startActivity(intent)
     }
 
     private fun observeState() {

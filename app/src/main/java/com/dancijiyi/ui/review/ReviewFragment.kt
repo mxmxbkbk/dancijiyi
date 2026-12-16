@@ -14,6 +14,7 @@ import com.dancijiyi.R
 import com.dancijiyi.data.AppContainer
 import com.dancijiyi.databinding.FragmentReviewBinding
 import com.dancijiyi.ui.common.AppViewModelFactory
+import com.dancijiyi.ui.common.ScreenStateController
 import com.dancijiyi.ui.common.formatTimestamp
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -37,9 +38,12 @@ class ReviewFragment : Fragment(R.layout.fragment_review) {
         )
     }
 
+    private lateinit var states: ScreenStateController
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentReviewBinding.bind(view)
+        states = ScreenStateController(binding.root, binding.reviewContent)
 
         setupEmptyState()
         setupCardActions()
@@ -87,17 +91,19 @@ class ReviewFragment : Fragment(R.layout.fragment_review) {
 
     private fun render(state: ReviewUiState) {
         val hasCard = state.currentCard != null && !state.isFinished
-        val isEmpty = !state.isLoading && state.queue.isEmpty()
 
-        binding.root.findViewById<View>(R.id.loading_state).isVisible = state.isLoading
-        binding.root.findViewById<View>(R.id.empty_state).isVisible = isEmpty
-        binding.reviewContent.isVisible = hasCard
+        when {
+            state.isLoading -> states.showLoading()
+            !hasCard && state.errorMessage != null -> states.showError(
+                state.errorMessage,
+                onRetry = viewModel::loadQueue,
+            )
+
+            !hasCard -> states.showEmpty()
+            else -> states.showContent()
+        }
 
         if (!hasCard) {
-            state.errorMessage?.let { message ->
-                Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
-                viewModel.consumeError()
-            }
             return
         }
 

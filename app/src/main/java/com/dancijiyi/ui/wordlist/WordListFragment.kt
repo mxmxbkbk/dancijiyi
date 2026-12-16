@@ -1,16 +1,9 @@
 package com.dancijiyi.ui.wordlist
 
-import android.Manifest
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.view.View
 import android.widget.TextView
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -23,7 +16,10 @@ import com.dancijiyi.data.AppContainer
 import com.dancijiyi.data.exporter.ExportFormat
 import com.dancijiyi.databinding.FragmentWordListBinding
 import com.dancijiyi.ui.common.AppViewModelFactory
+import com.dancijiyi.ui.common.ScreenStateController
 import com.dancijiyi.ui.common.WordEditorDialog
+import com.dancijiyi.ui.common.permission.AppPermission
+import com.dancijiyi.ui.common.permission.PermissionGuard
 import com.dancijiyi.ui.exporter.ExportEvent
 import com.dancijiyi.ui.exporter.ExportUiState
 import com.dancijiyi.ui.exporter.ExportViewModel
@@ -41,22 +37,21 @@ class WordListFragment : Fragment(R.layout.fragment_word_list) {
     private val exportViewModel: ExportViewModel by viewModels { createFactory() }
 
     private lateinit var wordAdapter: WordAdapter
-    private var pendingExportFormat: ExportFormat? = null
+    private lateinit var states: ScreenStateController
 
-    private val exportPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            val format = pendingExportFormat
-            pendingExportFormat = null
-            if (granted && format != null) {
-                exportViewModel.export(format)
-            } else {
-                showExportPermissionDeniedDialog()
-            }
-        }
+    /** 导出前的存储写入权限：统一走 PermissionGuard。 */
+    private val writeStorageGuard = PermissionGuard.forFragment(
+        this,
+        AppPermission.WRITE_STORAGE,
+    )
+
+    /** 待导出格式：授权回调后继续导出。 */
+    private var pendingExportFormat: ExportFormat? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentWordListBinding.bind(view)
+        states = ScreenStateController(binding.root, binding.listContent)
 
         setupList()
         setupActions()
@@ -132,59 +127,14 @@ class WordListFragment : Fragment(R.layout.fragment_word_list) {
             return
         }
 
-        val permission = Manifest.permission.WRITE_EXTERNAL_STORAGE
-        when {
-            ContextCompat.checkSelfPermission(
-                requireContext(),
-                permission,
-            ) == PackageManager.PERMISSION_GRANTED -> exportViewModel.export(format)
-
-            shouldShowRequestPermissionRationale(permission) -> {
-                pendingExportFormat = format
-                showExportPermissionRationale()
-            }
-
-            else -> {
-                pendingExportFormat = format
-                exportPermissionLauncher.launch(permission)
-            }
-        }
+        pendingExportFormat = format
+        writeStorageGuard.request(onGranted = { exportCurrentFormat() })
     }
 
-    private fun showExportPermissionRationale() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.export_permission_title)
-            .setMessage(R.string.export_permission_rationale)
-            .setPositiveButton(R.string.export_permission_continue) { _, _ ->
-                pendingExportFormat?.let {
-                    exportPermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                }
-            }
-            .setNegativeButton(R.string.action_cancel) { _, _ ->
-                pendingExportFormat = null
-            }
-            .show()
-    }
-
-    private fun showExportPermissionDeniedDialog() {
+    private fun exportCurrentFormat() {
+        val format = pendingExportFormat ?: return
         pendingExportFormat = null
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.export_permission_title)
-            .setMessage(R.string.export_permission_message)
-            .setPositiveButton(R.string.export_permission_settings) { _, _ ->
-                openAppSettings()
-            }
-            .setNegativeButton(R.string.action_cancel, null)
-            .show()
-    }
-
-    private fun openAppSettings() {
-        startActivity(
-            Intent(
-                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", requireContext().packageName, null),
-            ),
-        )
+        exportViewModel.export(format)
     }
 
     private fun observeUiState() {
@@ -228,10 +178,16 @@ class WordListFragment : Fragment(R.layout.fragment_word_list) {
     }
 
     private fun render(state: WordListUiState) {
-        val showEmpty = !state.isLoading && state.words.isEmpty()
-        binding.root.findViewById<View>(R.id.loading_state).isVisible = state.isLoading
-        binding.root.findViewById<View>(R.id.empty_state).isVisible = showEmpty
-        binding.listContent.isVisible = !state.isLoading && state.words.isNotEmpty()
+        if (state.isLoading) {
+            states.showLoading()
+        } else if (state.errorMessage != null && state.words.isEmpty()) {
+            states.showError(state.errorMessage, onRetry = viewModel::retry)
+        } else if (state.words.isEmpty()) {
+            states.showEmpty()
+        } else {
+            states.showContent()
+        }
+
         binding.addWordFab.isVisible = !state.isLoading && state.words.isNotEmpty()
 
         syncFilterChip(state.filter)
@@ -242,12 +198,13 @@ class WordListFragment : Fragment(R.layout.fragment_word_list) {
             state.dueCount,
         )
 
-        if (showEmpty) {
+        if (!state.isLoading && state.words.isEmpty()) {
             renderEmptyState(state.totalCount > 0)
         }
 
-        state.errorMessage?.let { message ->
-            Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
+        // 列表已有数据时，错误用 Snackbar 提示，不打断浏览。
+        if (state.errorMessage != null && state.words.isNotEmpty()) {
+            Snackbar.make(binding.root, state.errorMessage, Snackbar.LENGTH_LONG).show()
             viewModel.consumeError()
         }
     }

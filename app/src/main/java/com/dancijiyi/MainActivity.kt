@@ -1,15 +1,10 @@
 package com.dancijiyi
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
@@ -18,8 +13,9 @@ import androidx.navigation.ui.navigateUp
 import androidx.navigation.ui.setupActionBarWithNavController
 import com.dancijiyi.notification.ReviewReminderNotifier
 import com.dancijiyi.notification.ReviewReminderScheduler
+import com.dancijiyi.ui.common.permission.AppPermission
+import com.dancijiyi.ui.common.permission.PermissionGuard
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 
 /**
@@ -31,18 +27,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var navController: NavController
     private lateinit var appBarConfiguration: AppBarConfiguration
 
-    /** Android 13+ 通知权限；拒绝后只提示，不影响其他功能。 */
-    private val notificationPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (!granted) {
-                Snackbar.make(
-                    findViewById(R.id.nav_host_fragment),
-                    R.string.notification_permission_denied,
-                    Snackbar.LENGTH_LONG,
-                ).show()
-            }
-            ReviewReminderNotifier(this).ensureChannel()
-        }
+    /** 通知权限：统一走 PermissionGuard，拒绝只提示不崩溃。 */
+    private val notificationGuard = PermissionGuard.forActivity(
+        this,
+        AppPermission.NOTIFICATION,
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,14 +81,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        val granted = ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.POST_NOTIFICATIONS,
-        ) == PackageManager.PERMISSION_GRANTED
-        if (!granted) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
+        notificationGuard.request(
+            onGranted = { ReviewReminderNotifier(this).ensureChannel() },
+        )
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {

@@ -9,7 +9,7 @@
 
 ## 功能清单
 
-### 已搭建（v0.11）
+### 已搭建（v0.12）
 
 - [x] 单 Activity + Navigation 导航，首页 / 详情 / 导入 / 复习四页可互相跳转
 - [x] 四个页面 UI 骨架：Material 3、ViewBinding、空状态、加载状态
@@ -25,6 +25,7 @@
 - [x] 新词学习页骨架：今日剩余新词数量 + 与复习页同风格卡片，加载中/空状态，暂不更新记忆等级
 - [x] 词库管理：按导入文件生成词库，展示名称/单词总数/导入时间，可查看词库单词、二次确认删除
 - [x] 复习提醒通知：WorkManager 周期 + 到期一次性任务，系统通知直达复习页，无权限时降级
+- [x] 统一权限守卫与页面状态：申请/解释/去设置/降级，加载/空/错误（可重试）三态统一
 - [x] 基础异常捕获：数据库/IO 异常转换为提示，不直接崩溃
 - [x] `widget` P1 桌面小组件模块：示例单词卡片（AppWidgetProvider + RemoteViews）
 - [x] Word 数据实体、Room schema、需求文档与数据模型说明
@@ -68,6 +69,14 @@
 - 判定与文案：`study_record.nextReviewAt <= now` 且未掌握且未满级；通知显示到期数量。
 - 跳转：通知点击进入 App 并直接打开复习页（全局导航动作 `action_global_review`）。
 - 权限：Android 13+ 申请 `POST_NOTIFICATIONS`，拒绝只提示不崩溃。
+
+## 权限与页面状态
+
+- 权限统一入口 `PermissionGuard`（`ui/common/permission`）：已授权直接执行、首次请求弹系统框、拒绝过先解释、勾选不再询问引导去设置，并支持降级动作。
+- 权限与文案集中在 `AppPermission`：读取存储 / 写入存储 / 通知；判定逻辑 `PermissionResolver` 有单元测试。
+- 页面状态统一 `ScreenStateController`：加载中 / 空数据 / 出错（带重试）/ 内容；页面布局统一包含 `loading_state`、`empty_state`、`error_state`。
+- 全局异常：`DancijiyiApp` 记录未捕获异常日志后交回系统处理，不吞异常。
+- 协程：ViewModel 用 `viewModelScope`，页面订阅用 `viewLifecycleOwner + repeatOnLifecycle`，未使用 GlobalScope。
 
 ## 新词学习（尚未开始学习）
 
@@ -202,3 +211,4 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 - 算法补齐提交：`fix: 补齐艾宾浩斯15天档位，修正复习队列等级边界`
 - 数据一致性提交：`fix: 同步words.reviewAt，修复列表待复习数量与复习队列不一致`
 - 复习提醒提交：`feat: WorkManager实现复习定时通知，通知跳转复习页面`
+- 权限与状态统一提交：`feat: 统一权限降级、空态/加载/异常UI，修复协程生命周期泄漏`

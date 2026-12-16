@@ -53,6 +53,12 @@ class WordListViewModel(
         publish()
     }
 
+    /** 出错页的「重试」：清空错误并重新订阅数据。 */
+    fun retry() {
+        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+        observeWords()
+    }
+
     fun addWord(word: String, meaning: String) {
         val cleanWord = word.trim()
         val cleanMeaning = meaning.trim()

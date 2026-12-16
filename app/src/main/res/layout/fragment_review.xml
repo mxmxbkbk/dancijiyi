@@ -85,7 +85,7 @@
                     android:paddingBottom="4dp"
                     android:textAppearance="?attr/textAppearanceLabelMedium"
                     android:textColor="@color/indigo_900"
-                    tools:text="等级 1" />
+                    tools:text="绛夌骇 1" />
 
                 <TextView
                     android:id="@+id/review_word"
@@ -106,7 +106,7 @@
                     android:gravity="center"
                     android:textAppearance="?attr/textAppearanceLabelSmall"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    tools:text="应复习时间：2026-11-27 08:00" />
+                    tools:text="搴斿涔犳椂闂达細2026-11-27 08:00" />
 
                 <TextView
                     android:id="@+id/review_meaning"
@@ -178,6 +178,13 @@
     <include
         android:id="@+id/loading_state"
         layout="@layout/view_state_loading"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <include
+        android:id="@+id/error_state"
+        layout="@layout/view_state_error"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:visibility="gone" />
