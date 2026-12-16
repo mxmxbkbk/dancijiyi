@@ -75,4 +75,23 @@ interface WordDao {
 
     @Query("SELECT COUNT(*) FROM words")
     suspend fun count(): Int
+
+    /**
+     * 小组件「今日单词」：优先取已到期且未满级的未掌握单词，
+     * 没有到期单词时由调用方回退到 [findLatestWord]。
+     */
+    @Query(
+        """
+        SELECT w.* FROM words w
+        INNER JOIN study_record s ON s.wordId = w.id
+        WHERE w.mastered = 0 AND s.nextReviewAt <= :now AND s.memoryLevel < :maxLevel
+        ORDER BY s.nextReviewAt ASC, w.id ASC
+        LIMIT 1
+        """,
+    )
+    suspend fun findFocusDueWord(now: Long, maxLevel: Int): Word?
+
+    /** 最近添加的单词，作为没有到期单词时的展示内容。 */
+    @Query("SELECT * FROM words ORDER BY addedAt DESC, id DESC LIMIT 1")
+    suspend fun findLatestWord(): Word?
 }

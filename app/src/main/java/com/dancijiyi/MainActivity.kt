@@ -15,6 +15,8 @@ import com.dancijiyi.notification.ReviewReminderNotifier
 import com.dancijiyi.notification.ReviewReminderScheduler
 import com.dancijiyi.ui.common.permission.AppPermission
 import com.dancijiyi.ui.common.permission.PermissionGuard
+import com.dancijiyi.widget.WidgetContract
+import com.dancijiyi.widgetsync.WidgetRefreshScheduler
 import com.google.android.material.appbar.MaterialToolbar
 import kotlinx.coroutines.launch
 
@@ -67,6 +69,9 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             ReviewReminderScheduler.schedule(applicationContext)
         }
+        // 同步刷新桌面小组件，避免长时间不打开 App 导致数据过旧。
+        WidgetRefreshScheduler.ensurePeriodic(applicationContext)
+        WidgetRefreshScheduler.refreshNow(applicationContext)
     }
 
     /** 从通知点进来时直接跳到复习页。 */
@@ -128,7 +133,8 @@ class MainActivity : AppCompatActivity() {
         navController.navigateUp(appBarConfiguration) || super.onSupportNavigateUp()
 
     companion object {
-        const val EXTRA_DESTINATION = "destination"
-        const val DESTINATION_REVIEW = "review"
+        /** 与小组件共用的跳转参数，避免两边各写一份字符串。 */
+        const val EXTRA_DESTINATION = WidgetContract.EXTRA_DESTINATION
+        const val DESTINATION_REVIEW = WidgetContract.DESTINATION_REVIEW
     }
 }

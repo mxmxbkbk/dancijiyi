@@ -9,7 +9,7 @@
 
 ## 功能清单
 
-### 已搭建（v0.12）
+### 已搭建（v0.13）
 
 - [x] 单 Activity + Navigation 导航，首页 / 详情 / 导入 / 复习四页可互相跳转
 - [x] 四个页面 UI 骨架：Material 3、ViewBinding、空状态、加载状态
@@ -26,6 +26,7 @@
 - [x] 词库管理：按导入文件生成词库，展示名称/单词总数/导入时间，可查看词库单词、二次确认删除
 - [x] 复习提醒通知：WorkManager 周期 + 到期一次性任务，系统通知直达复习页，无权限时降级
 - [x] 统一权限守卫与页面状态：申请/解释/去设置/降级，加载/空/错误（可重试）三态统一
+- [x] 桌面小组件读取主 App 数据：ContentProvider 共享待复习数与今日单词，WorkManager 每 30 分钟刷新，点击进复习页
 - [x] 基础异常捕获：数据库/IO 异常转换为提示，不直接崩溃
 - [x] `widget` P1 桌面小组件模块：示例单词卡片（AppWidgetProvider + RemoteViews）
 - [x] Word 数据实体、Room schema、需求文档与数据模型说明
@@ -77,6 +78,14 @@
 - 页面状态统一 `ScreenStateController`：加载中 / 空数据 / 出错（带重试）/ 内容；页面布局统一包含 `loading_state`、`empty_state`、`error_state`。
 - 全局异常：`DancijiyiApp` 记录未捕获异常日志后交回系统处理，不吞异常。
 - 协程：ViewModel 用 `viewModelScope`，页面订阅用 `viewLifecycleOwner + repeatOnLifecycle`，未使用 GlobalScope。
+
+## 桌面小组件（P1）
+
+- 模块：`widget`（library，随 app 一起打包），`WordWidgetProvider` + RemoteViews 布局。
+- 数据：主 App 的 `WordDataProvider`（authority `com.dancijiyi.provider`，`exported=false`）通过 `ContentResolver.call("summary")` 返回待复习数量、总词数、焦点单词。
+- 展示：有待复习时显示「待复习 N 个」+ 到期单词；否则显示最近添加的单词；词库为空显示引导文案。
+- 刷新：App 回到前台立即刷新 + WorkManager 每 30 分钟兜底；`ACTION_REFRESH` 广播可主动触发。
+- 交互：点击小组件通过 `PendingIntent` 打开主 App 并直达复习页。
 
 ## 新词学习（尚未开始学习）
 
@@ -212,3 +221,4 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 - 数据一致性提交：`fix: 同步words.reviewAt，修复列表待复习数量与复习队列不一致`
 - 复习提醒提交：`feat: WorkManager实现复习定时通知，通知跳转复习页面`
 - 权限与状态统一提交：`feat: 统一权限降级、空态/加载/异常UI，修复协程生命周期泄漏`
+- 小组件数据互通提交：`feat: 桌面小组件读取主App单词数据，展示待复习数量，点击跳转App`

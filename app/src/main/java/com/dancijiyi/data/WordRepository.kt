@@ -41,4 +41,10 @@ class WordRepository(private val wordDao: WordDao) {
     suspend fun removeById(id: Long): Int = wordDao.deleteById(id)
 
     suspend fun count(): Int = wordDao.count()
+
+    /** 小组件展示的焦点单词：到期优先，其次最近添加。 */
+    suspend fun focusWord(
+        now: Long = System.currentTimeMillis(),
+        maxLevel: Int = com.dancijiyi.domain.ebbinghaus.EbbinghausUtil.MAX_LEVEL,
+    ): Word? = wordDao.findFocusDueWord(now, maxLevel) ?: wordDao.findLatestWord()
 }

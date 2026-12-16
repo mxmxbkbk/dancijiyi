@@ -3,8 +3,8 @@
 | 项目 | 内容 |
 | --- | --- |
 | 产品名称 | 单词记忆（dancijiyi） |
-| 文档版本 | v0.12 |
-| 文档状态 | 功能完成；权限与页面状态统一，全局异常日志与协程生命周期检查完成 |
+| 文档版本 | v0.13 |
+| 文档状态 | 功能完成；桌面小组件已读取主 App 真实数据 |
 | 最后更新 | 2026-11-13 |
 | 关联文档 | [README](../README.md) · [数据模型说明](data-model.md) |
 
@@ -242,11 +242,15 @@
 
 ### 4.2 数据与刷新约束
 
-- 小组件运行在独立进程/RemoteViews 环境，**不能直接访问 App 的 Room 实例**。
-- 后续通过 `ContentProvider`（或 DataStore + 主动推送）向小组件暴露只读的「今日单词 + 待复习数」。
-- 数据变更触发点：新增/编辑/删除单词、复习自评、标记掌握、导入完成。
-- 系统 `updatePeriodMillis` 最短约 30 分钟；不能依赖它做秒级刷新，关键更新由 App 主动调用 `AppWidgetManager`。
-- 设备重启后由 `ACTION_APPWIDGET_UPDATE` 恢复展示；无网络也能工作。
+- 小组件运行在 RemoteViews 环境，**不直接访问 App 的 Room 实例**。
+- 已实现：主 App 提供 `WordDataProvider`（authority `com.dancijiyi.provider`，`exported=false`），通过 `ContentResolver.call("summary")` 返回 `dueCount / totalCount / word / meaning`。
+- 小组件读取失败或词库为空时退化为空状态文案，不影响桌面渲染。
+- 刷新触发：
+  - 主 App 每次回到前台立即刷新（`WidgetRefreshScheduler.refreshNow`）；
+  - WorkManager 周期任务每 30 分钟兜底刷新；
+  - 广播 `com.dancijiyi.widget.ACTION_REFRESH` 可手动触发刷新（数据变更时使用）。
+- 系统 `updatePeriodMillis` 保持 0，避免与 WorkManager 重复刷新。
+- 点击小组件通过 `PendingIntent` 打开主 App 并带 `destination=review` 参数，直接进入复习页。
 
 ## 5. 页面结构注释
 
@@ -434,7 +438,9 @@
 - [x] 复习写回同时同步 `words.reviewAt`，列表待复习数与复习队列保持一致。
 - [x] 权限统一走 `PermissionGuard`，拒绝后不崩溃并有降级路径。
 - [x] 加载/空/错误状态统一，错误页支持重试。
-- [ ] 新词等级提升、复习统计与小组件真实数据（下一阶段）。
+- [x] 桌面小组件读取主 App 数据：待复习数量 + 今日单词，点击进入复习页。
+- [x] 小组件通过 ContentProvider 共享数据，WorkManager 周期刷新。
+- [ ] 新词等级提升、复习统计与小组件快捷入口（下一阶段）。
 
 ## 9. 迭代计划
 
@@ -450,5 +456,6 @@
 | v0.9 | 新词学习页骨架 + 无学习记录新词筛选 + loading/空状态 |
 | v0.10 | vocabulary 表 + 词库管理页 + 查看词库单词 + 二次确认删除 |
 | v0.11 | 15 天档位补齐 + WorkManager 复习提醒 + 通知跳转 + 数据一致性修复 |
-| v0.12（本期） | 权限守卫统一 + 页面状态统一 + 全局异常日志 + 协程生命周期检查 |
-| v1.0 | 新词学习等级提升、统计、小组件真实数据与稳定性打磨 |
+| v0.12 | 权限守卫统一 + 页面状态统一 + 全局异常日志 + 协程生命周期检查 |
+| v0.13（本期） | 小组件读取主 App 数据（ContentProvider）+ 待复习数与今日单词 + WorkManager 刷新 |
+| v1.0 | 小组件快捷入口、新词等级提升、统计与稳定性打磨 |

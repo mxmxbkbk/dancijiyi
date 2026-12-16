@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
@@ -8,12 +9,24 @@
     android:padding="16dp">
 
     <TextView
-        android:id="@+id/widget_word_text"
+        android:id="@+id/widget_due_text"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:text="@string/widget_sample_word"
+        android:text="@string/widget_due_none"
+        android:textColor="#4F46E5"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/widget_word_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="@string/widget_empty_word"
         android:textColor="#111827"
         android:textSize="22sp"
         android:textStyle="bold" />
@@ -25,7 +38,7 @@
         android:layout_marginTop="4dp"
         android:ellipsize="end"
         android:maxLines="1"
-        android:text="@string/widget_sample_meaning"
+        android:text="@string/widget_empty_meaning"
         android:textColor="#4B5563"
         android:textSize="14sp" />
 
@@ -34,8 +47,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="@string/widget_caption"
-        android:textColor="#4F46E5"
+        android:text="@string/widget_caption_add"
+        android:textColor="#6B7280"
         android:textSize="11sp" />
 
 </LinearLayout>
