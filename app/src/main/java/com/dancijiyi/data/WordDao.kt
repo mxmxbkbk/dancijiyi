@@ -76,6 +76,10 @@ interface WordDao {
     @Query("SELECT COUNT(*) FROM words")
     suspend fun count(): Int
 
+    /** 已掌握单词数量，统计页直接聚合，避免把全部单词读进内存。 */
+    @Query("SELECT COUNT(*) FROM words WHERE mastered = 1")
+    suspend fun countMastered(): Int
+
     /**
      * 小组件「今日单词」：优先取已到期且未满级的未掌握单词，
      * 没有到期单词时由调用方回退到 [findLatestWord]。

@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dancijiyi.data.DueReviewWord
 import com.dancijiyi.data.NewWordRepository
+import com.dancijiyi.data.StudySchedule
 import com.dancijiyi.data.StudyRecordRepository
 import com.dancijiyi.domain.ebbinghaus.EbbinghausUtil
 import com.dancijiyi.ui.common.toUserMessage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,13 +26,6 @@ sealed interface StudyEvent {
     /** 本轮新词已全部浏览完并写入复习计划，携带数量。 */
     data class Finished(val count: Int) : StudyEvent
 }
-
-/** 一条新词写回计划。 */
-data class NewWordSchedule(
-    val wordId: Long,
-    val memoryLevel: Int,
-    val nextReviewAt: Long,
-)
 
 /**
  * 新词学习页 ViewModel：查询还没有学习记录（复习等级为 0）的单词并管理队列。
@@ -71,6 +66,8 @@ class StudyViewModel(
                         isAnswerRevealed = false,
                     )
                 }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (throwable: Exception) {
                 _uiState.update {
                     it.copy(
@@ -127,13 +124,7 @@ class StudyViewModel(
                         wordIds = state.queue.map { it.wordId },
                         now = now(),
                     )
-                    plans.forEach { plan ->
-                        studyRecordRepository.updateSchedule(
-                            wordId = plan.wordId,
-                            memoryLevel = plan.memoryLevel,
-                            nextReviewAt = plan.nextReviewAt,
-                        )
-                    }
+                    studyRecordRepository.updateSchedules(plans)
                     plans
                 }
 
@@ -145,6 +136,8 @@ class StudyViewModel(
                     )
                 }
                 _events.emit(StudyEvent.Finished(schedules.size))
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (throwable: Exception) {
                 _uiState.update {
                     it.copy(
@@ -180,12 +173,12 @@ class StudyViewModel(
          *
          * 抽成纯函数便于单测，也保证整轮会话共用一个基准时间。
          */
-        fun buildNewWordSchedule(wordIds: List<Long>, now: Long): List<NewWordSchedule> {
+        fun buildNewWordSchedule(wordIds: List<Long>, now: Long): List<StudySchedule> {
             val nextReviewAt = requireNotNull(
                 EbbinghausUtil.calculateNextReviewTime(LEARNED_LEVEL, now),
             ) { "level $LEARNED_LEVEL should always be schedulable" }
             return wordIds.map { wordId ->
-                NewWordSchedule(
+                StudySchedule(
                     wordId = wordId,
                     memoryLevel = LEARNED_LEVEL,
                     nextReviewAt = nextReviewAt,

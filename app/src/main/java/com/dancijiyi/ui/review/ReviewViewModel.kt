@@ -7,6 +7,7 @@ import com.dancijiyi.data.ReviewLogRepository
 import com.dancijiyi.data.StudyRecordRepository
 import com.dancijiyi.domain.ebbinghaus.EbbinghausUtil
 import com.dancijiyi.ui.common.toUserMessage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -62,6 +63,8 @@ class ReviewViewModel(
                         completedCount = 0,
                     )
                 }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (throwable: Exception) {
                 _uiState.update {
                     it.copy(
@@ -140,6 +143,8 @@ class ReviewViewModel(
                 }
 
                 advanceToNextCard(result)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (throwable: Exception) {
                 _uiState.update {
                     it.copy(

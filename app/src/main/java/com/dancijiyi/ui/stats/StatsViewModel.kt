@@ -34,13 +34,14 @@ class StatsViewModel(
         viewModelScope.launch {
             _uiState.value = StatsUiState(isLoading = true)
             runCatching {
-                val words = wordRepository.getAll()
+                val totalWords = wordRepository.count()
+                val masteredWords = wordRepository.countMastered()
                 val due = studyRecordRepository.countDue()
                 val stats = reviewLogRepository.stats(days = 7)
                 StatsUiState(
                     isLoading = false,
-                    totalWords = words.size,
-                    masteredWords = words.count { it.mastered },
+                    totalWords = totalWords,
+                    masteredWords = masteredWords,
                     dueWords = due,
                     stats = stats,
                 )

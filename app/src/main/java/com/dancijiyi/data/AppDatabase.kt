@@ -44,15 +44,20 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun reviewLogDao(): ReviewLogDao
 
-    /** 确保触发器与回填存在；新建库同样适用。 */
-    internal fun ensureStudyRecordInfrastructure() {
-        val database = openHelper.writableDatabase
-        database.execSQL(STUDY_RECORD_TRIGGER_SQL)
-        database.execSQL(BACKFILL_STUDY_RECORD_SQL)
-    }
-
     companion object {
         private const val DATABASE_NAME = "dancijiyi.db"
+
+        /**
+         * 触发器只在数据库打开时确保存在。
+         *
+         * 不再每次启动都执行全量回填：v1→v2 迁移已回填过历史数据，
+         * 之后的单词由触发器自动补记录，避免冷启动全表扫描。
+         */
+        private val STUDY_RECORD_CALLBACK = object : RoomDatabase.Callback() {
+            override fun onOpen(db: SupportSQLiteDatabase) {
+                db.execSQL(STUDY_RECORD_TRIGGER_SQL)
+            }
+        }
 
         /**
          * v1 -> v2：新增 study_record 表，为已有单词回填复习记录，
@@ -207,11 +212,9 @@ abstract class AppDatabase : RoomDatabase() {
                     DATABASE_NAME,
                 )
                     .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addCallback(STUDY_RECORD_CALLBACK)
                     .build()
-                    .also { database ->
-                        database.ensureStudyRecordInfrastructure()
-                        instance = database
-                    }
+                    .also { instance = it }
             }
     }
 }

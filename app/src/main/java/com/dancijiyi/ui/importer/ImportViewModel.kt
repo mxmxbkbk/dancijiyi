@@ -13,6 +13,7 @@ import com.dancijiyi.data.importer.VocabularyParser
 import com.dancijiyi.data.network.RemoteWordList
 import com.dancijiyi.data.network.RemoteWordListRepository
 import com.dancijiyi.ui.common.toUserMessage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,6 +65,8 @@ class ImportViewModel(
                     )
                 }
                 parse(file.text)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (throwable: Exception) {
                 _uiState.update { it.copy(isReading = false) }
                 _events.emit(ImportEvent.Error(throwable.toUserMessage("读取文件失败")))
@@ -148,6 +151,8 @@ class ImportViewModel(
 
                 _uiState.update { it.copy(isImporting = false) }
                 _events.emit(ImportEvent.Result(inserted, skipped, failed))
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (throwable: Exception) {
                 failed += preview.entries.size - inserted - skipped
                 vocabularyId?.let { id ->

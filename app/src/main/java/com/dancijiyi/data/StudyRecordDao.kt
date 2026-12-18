@@ -70,6 +70,34 @@ interface StudyRecordDao {
         return rows
     }
 
+    /**
+     * 批量写回：所有单词在同一个事务内更新，减少多次提交与磁盘同步。
+     *
+     * 单个单词记录不存在时跳过该单词，不影响其余单词。
+     *
+     * @return 实际更新的 `study_record` 行数。
+     */
+    @Transaction
+    suspend fun applySchedules(updates: List<StudyScheduleUpdate>): Int {
+        var affected = 0
+        updates.forEach { update ->
+            val rows = updateSchedule(
+                wordId = update.wordId,
+                memoryLevel = update.memoryLevel,
+                nextReviewAt = update.nextReviewAt,
+            )
+            if (rows > 0) {
+                syncWordSchedule(
+                    wordId = update.wordId,
+                    nextReviewAt = update.nextReviewAt,
+                    memoryStage = update.memoryStage,
+                )
+            }
+            affected += rows
+        }
+        return affected
+    }
+
     /** 已到期且仍需复习的单词数量（供提醒任务使用）。 */
     @Query(
         """

@@ -30,6 +30,25 @@ class StudyRecordRepository(private val studyRecordDao: StudyRecordDao) {
         memoryStage = EbbinghausUtil.memoryStageFor(memoryLevel),
     )
 
+    /**
+     * 批量写回复习计划：在一个事务内更新全部单词。
+     *
+     * 用于新词学习结束时整轮写回，避免每个单词单独提交事务。
+     *
+     * @return 实际更新的 `study_record` 行数。
+     */
+    suspend fun updateSchedules(schedules: List<StudySchedule>): Int =
+        studyRecordDao.applySchedules(
+            schedules.map { schedule ->
+                StudyScheduleUpdate(
+                    wordId = schedule.wordId,
+                    memoryLevel = schedule.memoryLevel,
+                    nextReviewAt = schedule.nextReviewAt,
+                    memoryStage = EbbinghausUtil.memoryStageFor(schedule.memoryLevel),
+                )
+            },
+        )
+
     /** 当前已到期的待复习数量。 */
     suspend fun countDue(now: Long = System.currentTimeMillis()): Int =
         studyRecordDao.countDue(now, EbbinghausUtil.MAX_LEVEL)

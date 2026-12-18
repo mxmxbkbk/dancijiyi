@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.dancijiyi.data.Word
 import com.dancijiyi.data.WordRepository
 import com.dancijiyi.ui.common.toUserMessage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,15 +26,19 @@ class WordListViewModel(
 
     private var allWords: List<Word> = emptyList()
     private var activeFilter: WordFilter = WordFilter.ALL
+    private var observeJob: Job? = null
 
     init {
         observeWords()
     }
 
     private fun observeWords() {
-        viewModelScope.launch {
+        // 重试时先取消旧订阅，避免多个 Room Flow 同时收集。
+        observeJob?.cancel()
+        observeJob = viewModelScope.launch {
             repository.observeAll()
                 .catch { throwable ->
+                    if (throwable is CancellationException) throw throwable
                     _uiState.update {
                         it.copy(
                             isLoading = false,
@@ -79,6 +85,8 @@ class WordListViewModel(
                     activeFilter = WordFilter.ALL
                     publish()
                 }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (throwable: Exception) {
                 _uiState.update {
                     it.copy(errorMessage = throwable.toUserMessage("新增单词失败"))

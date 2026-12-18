@@ -35,3 +35,18 @@ data class StudyRecord(
 
     val nextReviewAt: Long = System.currentTimeMillis(),
 )
+
+/** 一次批量写回中的单项调度结果。 */
+data class StudySchedule(
+    val wordId: Long,
+    val memoryLevel: Int,
+    val nextReviewAt: Long,
+)
+
+/** 已映射 `words.memoryStage` 的单项写回参数，供 DAO 事务使用。 */
+data class StudyScheduleUpdate(
+    val wordId: Long,
+    val memoryLevel: Int,
+    val nextReviewAt: Long,
+    val memoryStage: Int,
+)

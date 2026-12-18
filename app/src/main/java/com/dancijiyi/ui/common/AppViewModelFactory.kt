@@ -24,7 +24,8 @@ import com.dancijiyi.ui.vocabulary.VocabularyListViewModel
 import com.dancijiyi.ui.wordlist.WordListViewModel
 
 /**
- * 娑撴椽娓剁憰?Repository / 閺傚洣娆㈢拠璇插絿閸ｃ劎娈?ViewModel 閹绘劒绶垫笟婵婄閵? */
+ * 根据 Repository / 依赖创建对应 ViewModel 的工厂。
+ */
 class AppViewModelFactory(
     private val repository: WordRepository,
     private val appContext: Context,
