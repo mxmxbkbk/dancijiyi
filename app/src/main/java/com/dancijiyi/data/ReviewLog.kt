@@ -6,6 +6,7 @@ import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
 
 /**
  * 复习日志：每次「认识 / 不认识 / 测验作答」都记一条。
@@ -47,4 +48,25 @@ interface ReviewLogDao {
 
     @Query("SELECT wordId FROM review_log WHERE correct = 0 ORDER BY reviewedAt DESC LIMIT :limit")
     suspend fun recentWrongWordIds(limit: Int): List<Long>
+
+    /**
+     * 错题本：答错记录按单词聚合，关联出单词内容、错误次数与最近答错时间。
+     *
+     * 同一单词多次答错只出现一行，按最近答错时间倒序；已删除的单词通过 JOIN 自然排除。
+     */
+    @Query(
+        """
+        SELECT w.id AS wordId,
+               w.word AS word,
+               w.meaning AS meaning,
+               COUNT(*) AS wrongCount,
+               MAX(r.reviewedAt) AS lastWrongAt
+        FROM review_log r
+        INNER JOIN words w ON w.id = r.wordId
+        WHERE r.correct = 0
+        GROUP BY w.id
+        ORDER BY lastWrongAt DESC, w.word ASC
+        """,
+    )
+    fun observeMistakes(): Flow<List<MistakeWord>>
 }

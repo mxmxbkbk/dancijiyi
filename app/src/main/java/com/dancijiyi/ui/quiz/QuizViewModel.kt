@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dancijiyi.data.ReviewLogRepository
 import com.dancijiyi.data.StudyRecordRepository
+import com.dancijiyi.data.Word
 import com.dancijiyi.data.WordRepository
 import com.dancijiyi.domain.ebbinghaus.EbbinghausUtil
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,7 +53,17 @@ class QuizViewModel(
     private val _uiState = MutableStateFlow(QuizUiState())
     val uiState: StateFlow<QuizUiState> = _uiState.asStateFlow()
 
-    fun start(questionCount: Int = DEFAULT_QUESTIONS) {
+    /** 最近一次测验聚焦的单词；-1 表示随机抽题。 */
+    private var focusWordId: Long = NO_FOCUS_WORD
+
+    /**
+     * 开始一轮测验。
+     *
+     * @param questionCount 随机模式抽题数量。
+     * @param focusWordId 大于 0 时只测这个单词（错题本点击进入），否则随机抽题。
+     */
+    fun start(questionCount: Int = DEFAULT_QUESTIONS, focusWordId: Long = NO_FOCUS_WORD) {
+        this.focusWordId = focusWordId
         viewModelScope.launch {
             _uiState.value = QuizUiState(isLoading = true)
             val words = runCatching { wordRepository.getAll() }
@@ -65,6 +76,11 @@ class QuizViewModel(
                 }
 
             val usable = words.filter { it.meaning.isNotBlank() && it.word.isNotBlank() }
+            if (focusWordId > 0) {
+                startFocusedQuiz(focusWordId, usable)
+                return@launch
+            }
+
             if (usable.size < MIN_WORDS) {
                 _uiState.value = QuizUiState(
                     isLoading = false,
@@ -74,26 +90,33 @@ class QuizViewModel(
             }
 
             val picked = usable.shuffled(random).take(questionCount)
-            val questions = picked.map { word ->
-                val distractors = usable
-                    .asSequence()
-                    .filter { it.id != word.id && it.meaning != word.meaning }
-                    .map { it.meaning }
-                    .distinct()
-                    .shuffled(random)
-                    .take(3)
-                    .toList()
-                val options = (distractors + word.meaning).shuffled(random)
-                QuizQuestion(
-                    wordId = word.id,
-                    word = word.word,
-                    correctMeaning = word.meaning,
-                    options = options,
-                    correctIndex = options.indexOf(word.meaning),
-                )
-            }
+            val questions = picked.map { word -> buildQuestion(word, usable, random) }
             _uiState.value = QuizUiState(isLoading = false, questions = questions)
         }
+    }
+
+    /** 错题本入口：为指定单词生成一道带干扰项的选择题。 */
+    private fun startFocusedQuiz(wordId: Long, usable: List<Word>) {
+        val word = usable.firstOrNull { it.id == wordId }
+        if (word == null) {
+            _uiState.value = QuizUiState(
+                isLoading = false,
+                message = "该单词已被删除，无法测验",
+            )
+            return
+        }
+        if (usable.size < 2) {
+            _uiState.value = QuizUiState(
+                isLoading = false,
+                message = "至少需要 2 个单词才能测验这个单词",
+            )
+            return
+        }
+
+        _uiState.value = QuizUiState(
+            isLoading = false,
+            questions = listOf(buildQuestion(word, usable, random)),
+        )
     }
 
     fun answer(index: Int) {
@@ -142,10 +165,37 @@ class QuizViewModel(
         }
     }
 
-    fun restart() = start()
+    fun restart() = start(focusWordId = focusWordId)
 
-    private companion object {
+    companion object {
+        /** 随机抽题模式。 */
+        const val NO_FOCUS_WORD = -1L
+
         const val DEFAULT_QUESTIONS = 10
         const val MIN_WORDS = 4
+
+        /**
+         * 为指定单词生成一道选择题：正确答案 + 最多 3 个不重复的他人释义。
+         *
+         * 纯函数，错题本单词语测验与随机测验共用，便于单测。
+         */
+        fun buildQuestion(word: Word, pool: List<Word>, random: Random): QuizQuestion {
+            val distractors = pool
+                .asSequence()
+                .filter { it.id != word.id && it.meaning != word.meaning }
+                .map { it.meaning }
+                .distinct()
+                .shuffled(random)
+                .take(3)
+                .toList()
+            val options = (distractors + word.meaning).shuffled(random)
+            return QuizQuestion(
+                wordId = word.id,
+                word = word.word,
+                correctMeaning = word.meaning,
+                options = options,
+                correctIndex = options.indexOf(word.meaning),
+            )
+        }
     }
 }

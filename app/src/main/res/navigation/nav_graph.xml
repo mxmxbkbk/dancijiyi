@@ -45,6 +45,10 @@
         <action
             android:id="@+id/action_wordList_to_stats"
             app:destination="@id/statsFragment" />
+
+        <action
+            android:id="@+id/action_wordList_to_mistake"
+            app:destination="@id/mistakeFragment" />
     </fragment>
 
     <fragment
@@ -104,7 +108,25 @@
     <fragment
         android:id="@+id/quizFragment"
         android:name="com.dancijiyi.ui.quiz.QuizFragment"
-        android:label="@string/quiz_title" />
+        android:label="@string/quiz_title">
+
+        <argument
+            android:name="wordId"
+            android:defaultValue="-1L"
+            app:argType="long" />
+
+    </fragment>
+
+    <fragment
+        android:id="@+id/mistakeFragment"
+        android:name="com.dancijiyi.ui.mistake.MistakeFragment"
+        android:label="@string/mistake_title">
+
+        <action
+            android:id="@+id/action_mistake_to_quiz"
+            app:destination="@id/quizFragment" />
+
+    </fragment>
 
     <fragment
         android:id="@+id/statsFragment"

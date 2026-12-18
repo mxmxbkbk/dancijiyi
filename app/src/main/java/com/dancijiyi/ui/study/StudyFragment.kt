@@ -15,6 +15,7 @@ import com.dancijiyi.data.AppContainer
 import com.dancijiyi.databinding.FragmentStudyBinding
 import com.dancijiyi.ui.common.AppViewModelFactory
 import com.dancijiyi.ui.common.ScreenStateController
+import com.dancijiyi.widgetsync.WidgetRefreshScheduler
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -22,7 +23,7 @@ import kotlinx.coroutines.launch
 
 /**
  * 新词学习页骨架：展示今日剩余新词数量与单词卡片。
- * 本期只做加载与展示，不更新记忆等级。
+ * 完成本轮后由 ViewModel 把新词写入复习计划，弹窗提示已加入复习计划。
  */
 class StudyFragment : Fragment(R.layout.fragment_study) {
 
@@ -56,7 +57,15 @@ class StudyFragment : Fragment(R.layout.fragment_study) {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.events.collect { event ->
                     when (event) {
-                        is StudyEvent.Finished -> showFinishedDialog(event.count)
+                        is StudyEvent.Finished -> {
+                            // 写回后 words.reviewAt 已变化，立即同步桌面小组件。
+                            runCatching {
+                                WidgetRefreshScheduler.refreshNow(
+                                    requireContext().applicationContext,
+                                )
+                            }
+                            showFinishedDialog(event.count)
+                        }
                     }
                 }
             }
@@ -133,8 +142,13 @@ class StudyFragment : Fragment(R.layout.fragment_study) {
         binding.studyRevealButton.isVisible = !state.isAnswerRevealed
 
         val isLast = state.currentIndex >= state.queue.size - 1
+        binding.studyNextButton.isEnabled = !state.isSaving
         binding.studyNextButton.setText(
-            if (isLast) R.string.study_finish else R.string.study_next,
+            when {
+                state.isSaving -> R.string.study_saving
+                isLast -> R.string.study_finish
+                else -> R.string.study_next
+            },
         )
 
         state.errorMessage?.let { message ->

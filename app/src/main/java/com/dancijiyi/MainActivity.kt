@@ -122,6 +122,7 @@ class MainActivity : AppCompatActivity() {
         menu.findItem(R.id.action_vocabulary)?.isVisible = onWordList
         menu.findItem(R.id.action_settings)?.isVisible = onWordList
         menu.findItem(R.id.action_quiz)?.isVisible = onWordList
+        menu.findItem(R.id.action_mistake)?.isVisible = onWordList
         menu.findItem(R.id.action_stats)?.isVisible = onWordList
         return super.onPrepareOptionsMenu(menu)
     }
@@ -159,6 +160,11 @@ class MainActivity : AppCompatActivity() {
 
         R.id.action_stats -> {
             navController.navigate(R.id.action_wordList_to_stats)
+            true
+        }
+
+        R.id.action_mistake -> {
+            navController.navigate(R.id.action_wordList_to_mistake)
             true
         }
 

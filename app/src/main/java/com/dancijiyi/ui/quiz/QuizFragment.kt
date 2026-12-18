@@ -26,6 +26,12 @@ class QuizFragment : Fragment(R.layout.fragment_quiz) {
 
     private var finishDialogShown = false
 
+    /** 错题本传入的单词 id；-1 表示随机测验。 */
+    private val focusWordId: Long by lazy {
+        arguments?.getLong(ARG_WORD_ID, QuizViewModel.NO_FOCUS_WORD)
+            ?: QuizViewModel.NO_FOCUS_WORD
+    }
+
     private val viewModel: QuizViewModel by viewModels {
         AppViewModelFactory(
             repository = AppContainer.wordRepository(requireContext()),
@@ -41,7 +47,7 @@ class QuizFragment : Fragment(R.layout.fragment_quiz) {
         setupOptions()
         setupEmptyState()
         observeState()
-        viewModel.start()
+        viewModel.start(focusWordId = focusWordId)
     }
 
     private fun setupOptions() {
@@ -172,5 +178,9 @@ class QuizFragment : Fragment(R.layout.fragment_quiz) {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        const val ARG_WORD_ID = "wordId"
     }
 }

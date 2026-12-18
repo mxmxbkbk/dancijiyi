@@ -18,6 +18,8 @@ data class StudyUiState(
     val currentIndex: Int = 0,
     /** 当前卡片是否已显示释义。 */
     val isAnswerRevealed: Boolean = false,
+    /** 完成会话时正在把新词写入复习计划。 */
+    val isSaving: Boolean = false,
     val errorMessage: String? = null,
 ) {
     /** 今日剩余新词数量（队列长度）。 */

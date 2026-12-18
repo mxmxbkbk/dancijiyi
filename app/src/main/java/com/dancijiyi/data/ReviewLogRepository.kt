@@ -3,6 +3,7 @@ package com.dancijiyi.data
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.flow.Flow
 
 /** 一条统计结果。 */
 data class StudyStats(
@@ -38,6 +39,9 @@ class ReviewLogRepository(
     }
 
     suspend fun recentWrongWordIds(limit: Int): List<Long> = dao.recentWrongWordIds(limit)
+
+    /** 错题本列表：按单词聚合的答错记录，数据库变化时自动刷新。 */
+    fun observeMistakes(): Flow<List<MistakeWord>> = dao.observeMistakes()
 
     suspend fun stats(days: Int = 7): StudyStats {
         val timestamps = dao.timestamps()

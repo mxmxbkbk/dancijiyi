@@ -164,7 +164,8 @@
     <string name="study_reveal">看释义</string>
     <string name="study_next">下一个</string>
     <string name="study_finish">完成本轮</string>
-    <string name="study_hint">本期只展示新词队列，记忆等级更新将在后续实现</string>
+    <string name="study_saving">正在加入复习计划…</string>
+    <string name="study_hint">完成本轮后，这些新词会自动加入复习计划（30 分钟后复习）</string>
     <string name="empty_study_title">没有待学习的新词</string>
     <string name="empty_study_message">添加或导入单词后，新词会出现在这里。</string>
 
@@ -244,6 +245,16 @@
     <string name="action_start_quiz">开始测验</string>
     <string name="quiz_not_enough_words">至少需要 4 个单词才能开始测验</string>
 
+    <!-- 错题本 -->
+    <string name="mistake_title">错题本</string>
+    <string name="mistake_summary_placeholder">共 0 个错题 · 累计答错 0 次</string>
+    <string name="mistake_summary_format">共 %1$d 个错题 · 累计答错 %2$d 次</string>
+    <string name="mistake_hint">点击任意单词，进入该单词的测验</string>
+    <string name="mistake_wrong_count_format">答错 %1$d 次</string>
+    <string name="mistake_last_wrong_format">最近答错：%1$s</string>
+    <string name="empty_mistake_title">还没有错题</string>
+    <string name="empty_mistake_message">复习或测验答错的单词会出现在这里，点击即可重做该单词的测验。</string>
+
     <!-- 学习统计 -->
     <string name="stats_title">学习统计</string>
     <string name="stats_total_reviews">累计复习</string>
@@ -258,7 +269,7 @@
 
     <!-- 新词学习完成 -->
     <string name="study_finished_title">本轮学习完成</string>
-    <string name="study_finished_message">本次学习 %1$d 个新词。</string>
+    <string name="study_finished_message">本次学习 %1$d 个新词，已加入复习计划。</string>
     <string name="study_finished_back">返回首页</string>
 
     <!-- 复习提醒通知 -->

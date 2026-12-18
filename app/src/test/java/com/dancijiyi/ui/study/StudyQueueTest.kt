@@ -6,8 +6,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.TimeUnit
 
 class StudyQueueTest {
+
+    private val now = 1_700_000_000_000L
 
     private fun candidate(
         id: Long,
@@ -78,5 +81,40 @@ class StudyQueueTest {
         val loaded = StudyUiState(isLoading = false, queue = emptyList())
         assertTrue(loaded.isEmpty)
         assertEquals(0, loaded.remainingCount)
+    }
+
+    @Test
+    fun finishingSessionSchedulesEveryQueuedWordAtLevelOne() {
+        val queue = StudyViewModel.buildNewWordQueue(
+            listOf(candidate(7), candidate(3), candidate(9)),
+        )
+
+        val schedules = StudyViewModel.buildNewWordSchedule(
+            wordIds = queue.map { it.wordId },
+            now = now,
+        )
+
+        // 会话按队列顺序逐个写回，一个都不能漏。
+        assertEquals(listOf(7L, 3L, 9L), schedules.map { it.wordId })
+        assertTrue(schedules.all { it.memoryLevel == 1 })
+        assertTrue(
+            schedules.all { it.nextReviewAt == now + TimeUnit.MINUTES.toMillis(30) },
+        )
+    }
+
+    @Test
+    fun finishingSessionUsesOneBaseTimeForAllWords() {
+        val schedules = StudyViewModel.buildNewWordSchedule(
+            wordIds = listOf(1L, 2L),
+            now = now,
+        )
+
+        assertEquals(1, schedules.map { it.nextReviewAt }.distinct().size)
+        assertEquals(now + TimeUnit.MINUTES.toMillis(30), schedules.first().nextReviewAt)
+    }
+
+    @Test
+    fun emptySessionProducesNoScheduleWrites() {
+        assertTrue(StudyViewModel.buildNewWordSchedule(emptyList(), now).isEmpty())
     }
 }

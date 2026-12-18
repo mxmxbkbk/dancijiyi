@@ -16,6 +16,7 @@ import com.dancijiyi.ui.quiz.QuizViewModel
 import com.dancijiyi.ui.stats.StatsViewModel
 import com.dancijiyi.ui.exporter.ExportViewModel
 import com.dancijiyi.ui.importer.ImportViewModel
+import com.dancijiyi.ui.mistake.MistakeViewModel
 import com.dancijiyi.ui.review.ReviewViewModel
 import com.dancijiyi.ui.study.StudyViewModel
 import com.dancijiyi.ui.vocabulary.VocabularyDetailViewModel
@@ -59,6 +60,11 @@ class AppViewModelFactory(
                 reviewLogRepository = AppContainer.reviewLogRepository(appContext),
             ) as T
 
+        modelClass.isAssignableFrom(MistakeViewModel::class.java) ->
+            MistakeViewModel(
+                repository = AppContainer.reviewLogRepository(appContext),
+            ) as T
+
         modelClass.isAssignableFrom(ImportViewModel::class.java) ->
             ImportViewModel(
                 vocabularyRepository = requireNotNull(vocabularyRepository) {
@@ -79,12 +85,16 @@ class AppViewModelFactory(
                 repository = requireNotNull(studyRecordRepository) {
                     "ReviewViewModel requires StudyRecordRepository"
                 },
+                reviewLogRepository = AppContainer.reviewLogRepository(appContext),
             ) as T
 
         modelClass.isAssignableFrom(StudyViewModel::class.java) ->
             StudyViewModel(
                 repository = requireNotNull(newWordRepository) {
                     "StudyViewModel requires NewWordRepository"
+                },
+                studyRecordRepository = requireNotNull(studyRecordRepository) {
+                    "StudyViewModel requires StudyRecordRepository"
                 },
             ) as T
 

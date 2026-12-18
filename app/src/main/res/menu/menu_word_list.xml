@@ -33,6 +33,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_mistake"
+        android:title="@string/mistake_title"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_stats"
         android:title="@string/stats_title"
         app:showAsAction="never" />

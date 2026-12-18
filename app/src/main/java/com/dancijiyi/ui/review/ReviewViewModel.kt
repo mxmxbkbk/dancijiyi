@@ -3,6 +3,7 @@ package com.dancijiyi.ui.review
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dancijiyi.data.DueReviewWord
+import com.dancijiyi.data.ReviewLogRepository
 import com.dancijiyi.data.StudyRecordRepository
 import com.dancijiyi.domain.ebbinghaus.EbbinghausUtil
 import com.dancijiyi.ui.common.toUserMessage
@@ -24,11 +25,12 @@ import kotlinx.coroutines.withContext
  *
  * 1. 从 study_record 读取到期候选，用 [EbbinghausUtil] 完成到期过滤，生成顺序固定的会话队列；
  * 2. 用户点【认识】/【不认识】后调用 [EbbinghausUtil] 计算新等级与下次复习时间；
- * 3. 通过 Repository 在协程中写回 study_record，成功后推进到下一张卡片；
+ * 3. 通过 Repository 在协程中写回 study_record，并把自评结果写入 review_log；
  * 4. 队列遍历完成后发出 [ReviewEvent.Finished]。
  */
 class ReviewViewModel(
     private val repository: StudyRecordRepository,
+    private val reviewLogRepository: ReviewLogRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReviewUiState())
@@ -114,6 +116,16 @@ class ReviewViewModel(
                         memoryLevel = nextLevel,
                         nextReviewAt = nextReviewAt,
                     )
+                    if (rows > 0) {
+                        // 自评结果同样进入复习日志，供统计与错题本使用。
+                        runCatching {
+                            reviewLogRepository.record(
+                                wordId = card.wordId,
+                                correct = rating == ReviewRating.KNOWN,
+                                source = "REVIEW",
+                            )
+                        }
+                    }
                     ScheduleResult(nextLevel, nextReviewAt, rows)
                 }
 
