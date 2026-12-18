@@ -324,3 +324,16 @@ widget/src/main/java/com/dancijiyi/widget/
 
 - 首次运行会自动建库（v6），无需手动初始化。
 - 卸载应用会删除本地数据库。
+
+## 14. 性能与工程化优化（P0）
+
+| 项 | 改动 | 效果 |
+| --- | --- | --- |
+| 数据库打开 | 触发器移入 `RoomDatabase.Callback.onOpen`；删除每次启动的 `study_record` 全量回填 | 冷启动不再随单词数线性增长；新词仍由触发器自动补记录 |
+| 新词写回 | `StudyRecordDao.applySchedules` 单事务批量更新，`StudyRecordRepository.updateSchedules` 统一映射 `memoryStage` | 一轮学习只提交一次事务，减少磁盘同步 |
+| 列表重试 | `WordListViewModel` 保存 `observeJob`，重试前取消旧订阅 | 避免重复收集 Room Flow 导致重复刷新 |
+| 统计页 | 新增 `WordDao.countMastered()`，统计页用 `COUNT` 查询替代 `getAll()` | 不再把全部单词读进内存 |
+| 协程取消 | Study/Review/Import/WordList 捕获 `CancellationException` 后重新抛出 | 页面退出后不再错误更新状态或弹提示 |
+| 编码治理 | 新增 `.editorconfig`（UTF-8）；修复 4 处历史 mojibake | 避免编码损坏继续扩散 |
+
+后续批次：`review_log` 保留策略与按天 SQL 聚合、搜索/分页、每日新词上限、ViewModel/DAO/迁移测试、CI 与 R8。
