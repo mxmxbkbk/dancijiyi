@@ -1,6 +1,7 @@
 package com.dancijiyi.notification
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -47,7 +48,13 @@ class ReviewReminderNotifier(private val context: Context) {
             NotificationManagerCompat.from(context).areNotificationsEnabled()
         }
 
-    /** 发送待复习提醒；无权限或无到期单词时不做任何事。 */
+    /**
+     * 发送待复习提醒；无权限或无到期单词时不做任何事。
+     *
+     * 已在 [canNotify] 中显式检查运行时权限，并对系统调用做了兜底，
+     * 因此这里抑制 Lint 的静态权限推断告警。
+     */
+    @SuppressLint("MissingPermission")
     fun notifyDue(dueCount: Int) {
         if (!ReminderPlanner.shouldNotify(dueCount)) {
             cancel()

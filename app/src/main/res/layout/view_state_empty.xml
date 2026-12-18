@@ -14,7 +14,7 @@
         android:layout_height="64dp"
         android:contentDescription="@string/content_desc_empty_icon"
         android:src="@drawable/ic_empty_words"
-        android:tint="?attr/colorPrimary" />
+        app:tint="?attr/colorPrimary" />
 
     <TextView
         android:id="@+id/empty_title"
