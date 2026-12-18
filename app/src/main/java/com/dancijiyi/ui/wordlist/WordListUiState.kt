@@ -11,5 +11,7 @@ data class WordListUiState(
     val totalCount: Int = 0,
     val dueCount: Int = 0,
     val filter: WordFilter = WordFilter.ALL,
+    /** 当前搜索关键词；空串表示未搜索。 */
+    val searchQuery: String = "",
     val errorMessage: String? = null,
 )

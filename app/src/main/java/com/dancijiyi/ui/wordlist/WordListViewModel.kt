@@ -26,6 +26,7 @@ class WordListViewModel(
 
     private var allWords: List<Word> = emptyList()
     private var activeFilter: WordFilter = WordFilter.ALL
+    private var searchQuery: String = ""
     private var observeJob: Job? = null
 
     init {
@@ -59,6 +60,18 @@ class WordListViewModel(
         publish()
     }
 
+    /** 按单词或释义做大小写不敏感搜索；空白关键词视为清空搜索。 */
+    fun setSearchQuery(query: String) {
+        val normalized = query.trim()
+        if (searchQuery == normalized) return
+        searchQuery = normalized
+        publish()
+    }
+
+    fun clearSearch() {
+        setSearchQuery("")
+    }
+
     /** 出错页的「重试」：清空错误并重新订阅数据。 */
     fun retry() {
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -83,6 +96,7 @@ class WordListViewModel(
                 } else {
                     // 新词默认未掌握；回到全部，避免新增后在当前筛选下“看不见”。
                     activeFilter = WordFilter.ALL
+                    searchQuery = ""
                     publish()
                 }
             } catch (cancellation: CancellationException) {
@@ -101,11 +115,7 @@ class WordListViewModel(
 
     private fun publish() {
         val now = System.currentTimeMillis()
-        val visibleWords = when (activeFilter) {
-            WordFilter.ALL -> allWords
-            WordFilter.DUE -> allWords.filter { !it.mastered && it.reviewAt <= now }
-            WordFilter.MASTERED -> allWords.filter { it.mastered }
-        }
+        val visibleWords = visibleWords(allWords, activeFilter, searchQuery, now)
 
         _uiState.update {
             it.copy(
@@ -114,7 +124,34 @@ class WordListViewModel(
                 totalCount = allWords.size,
                 dueCount = allWords.count { word -> !word.mastered && word.reviewAt <= now },
                 filter = activeFilter,
+                searchQuery = searchQuery,
             )
+        }
+    }
+
+    companion object {
+        /**
+         * 组合筛选与搜索，纯函数便于单测。
+         *
+         * 搜索同时匹配单词与释义，不区分大小写；空白关键词不参与过滤。
+         */
+        fun visibleWords(
+            words: List<Word>,
+            filter: WordFilter,
+            query: String,
+            now: Long,
+        ): List<Word> {
+            val filtered = when (filter) {
+                WordFilter.ALL -> words
+                WordFilter.DUE -> words.filter { !it.mastered && it.reviewAt <= now }
+                WordFilter.MASTERED -> words.filter { it.mastered }
+            }
+            val keyword = query.trim()
+            if (keyword.isEmpty()) return filtered
+            return filtered.filter { word ->
+                word.word.contains(keyword, ignoreCase = true) ||
+                    word.meaning.contains(keyword, ignoreCase = true)
+            }
         }
     }
 }

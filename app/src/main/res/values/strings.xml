@@ -26,6 +26,10 @@
     <string name="action_import">导入词库</string>
     <string name="action_back_to_list">返回列表</string>
     <string name="action_back_to_home">返回首页</string>
+    <string name="search_hint">搜索单词或释义</string>
+    <string name="empty_search_title">没有匹配的单词</string>
+    <string name="empty_search_message">换个关键词，或清空搜索查看全部单词。</string>
+    <string name="action_clear_search">清空搜索</string>
 
     <!-- 导出词库 -->
     <string name="export_action">导出</string>

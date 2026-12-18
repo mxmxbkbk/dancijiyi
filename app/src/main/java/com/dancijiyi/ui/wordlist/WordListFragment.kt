@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.TextView
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -86,6 +87,9 @@ class WordListFragment : Fragment(R.layout.fragment_word_list) {
     private fun setupActions() {
         binding.addWordFab.setOnClickListener { showAddDialog() }
         binding.exportButton.setOnClickListener { showExportFormatDialog() }
+        binding.searchInput.doAfterTextChanged { text ->
+            viewModel.setSearchQuery(text?.toString().orEmpty())
+        }
 
         binding.filterChips.setOnCheckedStateChangeListener { _, checkedIds ->
             when (checkedIds.firstOrNull()) {
@@ -232,6 +236,10 @@ class WordListFragment : Fragment(R.layout.fragment_word_list) {
         binding.addWordFab.isVisible = !state.isLoading && state.words.isNotEmpty()
 
         syncFilterChip(state.filter)
+        if (binding.searchInput.text?.toString() != state.searchQuery) {
+            binding.searchInput.setText(state.searchQuery)
+            binding.searchInput.setSelection(state.searchQuery.length)
+        }
         wordAdapter.submitList(state.words)
         syncWidgetIfChanged(state.words)
         binding.listSummary.text = getString(
@@ -241,7 +249,10 @@ class WordListFragment : Fragment(R.layout.fragment_word_list) {
         )
 
         if (!state.isLoading && state.words.isEmpty()) {
-            renderEmptyState(state.totalCount > 0)
+            renderEmptyState(
+                filteredEmpty = state.totalCount > 0,
+                searching = state.searchQuery.isNotBlank() && state.totalCount > 0,
+            )
         }
 
         // 列表已有数据时，错误用 Snackbar 提示，不打断浏览。
@@ -251,18 +262,29 @@ class WordListFragment : Fragment(R.layout.fragment_word_list) {
         }
     }
 
-    private fun renderEmptyState(filteredEmpty: Boolean) {
+    private fun renderEmptyState(filteredEmpty: Boolean, searching: Boolean) {
         val emptyState = binding.root.findViewById<View>(R.id.empty_state)
         emptyState.findViewById<TextView>(R.id.empty_title).setText(
-            if (filteredEmpty) R.string.empty_filter_title else R.string.empty_list_title,
+            when {
+                searching -> R.string.empty_search_title
+                filteredEmpty -> R.string.empty_filter_title
+                else -> R.string.empty_list_title
+            },
         )
         emptyState.findViewById<TextView>(R.id.empty_message).setText(
-            if (filteredEmpty) R.string.empty_filter_message else R.string.empty_list_message,
+            when {
+                searching -> R.string.empty_search_message
+                filteredEmpty -> R.string.empty_filter_message
+                else -> R.string.empty_list_message
+            },
         )
 
         val primaryButton = emptyState.findViewById<MaterialButton>(R.id.empty_primary_button)
         primaryButton.isVisible = true
-        if (filteredEmpty) {
+        if (searching) {
+            primaryButton.setText(R.string.action_clear_search)
+            primaryButton.setOnClickListener { viewModel.clearSearch() }
+        } else if (filteredEmpty) {
             primaryButton.setText(R.string.action_view_all)
             primaryButton.setOnClickListener { viewModel.setFilter(WordFilter.ALL) }
         } else {
@@ -271,7 +293,7 @@ class WordListFragment : Fragment(R.layout.fragment_word_list) {
         }
 
         val secondaryButton = emptyState.findViewById<MaterialButton>(R.id.empty_secondary_button)
-        if (filteredEmpty) {
+        if (filteredEmpty && !searching) {
             secondaryButton.isVisible = true
             secondaryButton.setText(R.string.export_action)
             secondaryButton.setOnClickListener { showExportFormatDialog() }
