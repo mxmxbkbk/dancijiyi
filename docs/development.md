@@ -1,7 +1,7 @@
 # 开发文档 · 单词记忆（dancijiyi）
 
-> 版本：v0.15 ｜ 更新日期：2026-12-16
-> 适用代码：`main` 分支 `7ede8a9`
+> 版本：v0.16 ｜ 更新日期：2026-12-18
+> 适用代码：`main` 分支（v0.16）
 
 ## 1. 项目概述
 
@@ -34,7 +34,10 @@
 │   ├── 词库导出（CSV/TXT → 下载目录）
 │   ├── 词库管理（按导入文件分组、查看单词、删除词库）
 │   ├── 复习测试（到期队列 → 看释义 → 认识/不认识 → 完成统计）
-│   ├── 新词学习（memoryLevel = 0 的单词 → 浏览 → 完成提示）
+│   ├── 新词学习（memoryLevel = 0 的单词 → 浏览 → 完成写回复习计划）
+│   ├── 测验模式（4 选 1 选择题，可随机抽题或指定单词）
+│   ├── 错题本（review_log 答错记录 → 关联单词 → 点击重做）
+│   ├── 学习统计（累计复习、正确率、连续打卡、近 7 天复习量）
 │   ├── 复习提醒（WorkManager + 通知，点击直达复习页）
 │   └── 设置（提醒开关 / 导出 / 关于）
 └── 桌面小组件（P1）
@@ -44,7 +47,7 @@
     └── 数据刷新（前台、数据变化、周期任务）
 ```
 
-### 2.3 页面清单（8 个）
+### 2.3 页面清单（11 个）
 
 | 页面 | 类 | 说明 |
 | --- | --- | --- |
@@ -56,6 +59,9 @@
 | 词库管理 | `VocabularyListFragment` | 词库列表、删除 |
 | 词库单词 | `VocabularyDetailFragment` | 只读查看某词库的单词 |
 | 设置 | `SettingsFragment` | 提醒开关、导出、关于 |
+| 测验模式 | `QuizFragment` | 随机抽题或指定单词的选择题测验 |
+| 学习统计 | `StatsFragment` | 复习量、正确率、连续打卡、掌握情况 |
+| 错题本 | `MistakeFragment` | 答错单词聚合列表，点击进入该单词测验 |
 
 ## 3. 技术选型
 
@@ -80,10 +86,10 @@ UI（Fragment / Adapter）
 ViewModel（StateFlow + viewModelScope）
    │  页面状态、队列推进、事件
    ▼
-Repository（WordRepository / StudyRecordRepository / VocabularyRepository / NewWordRepository）
+Repository（WordRepository / StudyRecordRepository / VocabularyRepository / NewWordRepository / ReviewLogRepository）
    │  线程切换、事务边界
    ▼
-Room（WordDao / StudyRecordDao / VocabularyDao / NewWordDao）
+Room（WordDao / StudyRecordDao / VocabularyDao / NewWordDao / ReviewLogDao）
 ```
 
 - 依赖注入使用轻量 `AppContainer`（进程级单例）+ `AppViewModelFactory`，不引入 Hilt。
@@ -97,13 +103,13 @@ app/src/main/java/com/dancijiyi/
 ├── MainActivity.kt              # 单 Activity、菜单、通知/小组件入口分发
 ├── DancijiyiApp.kt              # Application，全局异常日志
 ├── data/
-│   ├── Word.kt StudyRecord.kt Vocabulary.kt
+│   ├── Word.kt StudyRecord.kt Vocabulary.kt ReviewLog.kt MistakeWord.kt
 │   ├── *Dao.kt *Repository.kt AppDatabase.kt AppContainer.kt
 │   ├── importer/ exporter/ provider/ settings/
 ├── domain/ebbinghaus/EbbinghausUtil.kt
 ├── notification/                # 通知渠道、Worker、调度、纯逻辑
 ├── widgetsync/                  # 小组件刷新任务
-└── ui/{wordlist,detail,importer,review,study,vocabulary,settings,exporter,common}
+└── ui/{wordlist,detail,importer,review,study,quiz,stats,mistake,vocabulary,settings,exporter,common}
 widget/src/main/java/com/dancijiyi/widget/
 ├── WidgetContract.kt            # 与主 App 的数据契约
 ├── WidgetSnapshot.kt            # 展示状态（纯逻辑）
@@ -112,7 +118,7 @@ widget/src/main/java/com/dancijiyi/widget/
 
 ## 5. 数据库设计
 
-### 5.1 表结构（Room v4）
+### 5.1 表结构（Room v6）
 
 **words**
 
@@ -144,6 +150,24 @@ widget/src/main/java/com/dancijiyi/widget/
 | name | TEXT | NOT NULL | 词库名（导入文件名去扩展名） |
 | importedAt | INTEGER | NOT NULL | 导入时间 |
 
+**review_log**
+
+| 列 | 类型 | 约束 | 说明 |
+| --- | --- | --- | --- |
+| id | INTEGER | PK 自增 | |
+| wordId | INTEGER | NOT NULL，索引 | 关联单词；单词删除后保留历史日志 |
+| reviewedAt | INTEGER | NOT NULL，索引 | 作答时间 |
+| correct | BOOLEAN | NOT NULL | 是否答对 |
+| source | TEXT | NOT NULL | `REVIEW`（复习自评）/ `QUIZ`（选择题测验） |
+
+**lookup_cache**
+
+| 列 | 类型 | 约束 | 说明 |
+| --- | --- | --- | --- |
+| word | TEXT | PK | 查询词 |
+| payload | TEXT | NOT NULL | 在线词典 JSON |
+| fetchedAt | INTEGER | NOT NULL | 缓存时间 |
+
 ### 5.2 迁移与数据保障
 
 | 版本 | 内容 |
@@ -152,10 +176,12 @@ widget/src/main/java/com/dancijiyi/widget/
 | v2 → v3 | 新建 `vocabulary`；`words` 增加可空 `vocabularyId` 与索引 |
 | v3 → v4 | 纯数据修复：用 `study_record.nextReviewAt` 回填 `words.reviewAt` |
 | v4 → v5 | 纯数据修复：按等级回填 `words.memoryStage`（上限 5），复习写回时同步 |
+| v5 → v6 | 新建 `review_log`（复习日志）与 `lookup_cache`（在线查词缓存）及索引 |
 
 - 触发器保证新增/导入的单词自动拥有复习记录，避免「有单词没计划」。
 - 单词删除时 `study_record` 由外键级联清理；删除词库在事务内先删单词再删词库。
-- schema `1.json` ~ `4.json` 全部纳入版本控制。
+- schema `1.json` ~ `6.json` 由 Room 导出到 `app/schemas/`，并全部纳入版本控制。
+- 本轮新词写回、错题本与指定单词测验均为查询/写入逻辑，表结构不变，数据库仍为 v6，无需新增迁移。
 
 ## 6. 艾宾浩斯算法
 
@@ -183,27 +209,53 @@ widget/src/main/java/com/dancijiyi/widget/
 
 1. DAO 查询 `study_record.nextReviewAt <= now` 且 `words.mastered = 0`。
 2. ViewModel 再用 `EbbinghausUtil` 过滤满级与非法等级，按到期时间升序生成固定顺序队列。
-3. 复习写回在同一事务内更新 `study_record`、`words.reviewAt` 与 `words.memoryStage`，保证列表统计与详情页阶段一致。
+3. 复习写回在同一事务内更新 `study_record`、`words.reviewAt` 与 `words.memoryStage`，并把自评结果写入 `review_log`（`source = REVIEW`），保证列表统计、详情页阶段与错题本一致。
 
-## 7. 词库导入与导出
+## 7. 新词学习、测验与错题本
 
-### 7.1 导入
+### 7.1 新词学习完成写回
+
+- 队列来源：`NewWordDao` 查询 `study_record.memoryLevel = 0` 且未掌握的单词，按 `addedAt` 升序。
+- 浏览阶段只读；在最后一张点击「完成本轮」时，`StudyViewModel` 用同一基准时间生成整轮写回计划。
+- 每个 `wordId` 调用 `StudyRecordRepository.updateSchedule(level = 1, nextReviewAt = now + 30min)`：
+  - 事务内更新 `study_record`，并同步 `words.reviewAt` 与 `words.memoryStage`；
+  - 全部写回成功后才发出 `Finished`，弹窗提示「已加入复习计划」；
+  - 失败停留在最后一张并提示，可重试；重复写回幂等。
+- 写回后立即刷新桌面小组件，列表「待复习」统计同步变化。
+
+### 7.2 测验模式
+
+- 随机模式：从全部单词抽 10 题，每题 1 个正确释义 + 最多 3 个不重复干扰项。
+- 指定单词模式：错题本点击传入 `wordId`，只生成该单词的 1 道题；至少需要 2 个单词才能生成干扰项。
+- 作答由系统判分，写回 `study_record`，并记录 `review_log`（`source = QUIZ`）。
+
+### 7.3 错题本
+
+- 数据：`review_log.correct = 0` 关联 `words`，按单词 `GROUP BY`，统计错误次数与 `MAX(reviewedAt)`。
+- 展示：按最近答错时间倒序；每条包含单词、释义、答错次数、最近答错时间。
+- 交互：点击条目携带 `wordId` 进入该单词测验；空状态可返回首页或开始随机测验。
+- 刷新：`MistakeViewModel` 订阅 Room Flow，测验/复习产生新日志后自动更新。
+- 复习自评与测验作答都会写 `review_log`，因此两类错误都会进入错题本。
+
+## 8. 词库导入与导出
+
+### 8.1 导入
 
 - 入口：系统文件选择器（SAF），支持 `text/*`、`text/csv`、`application/octet-stream`。
 - 解析：UTF-8 优先，兼容 CSV 引号、Tab 分隔、跳过表头、大小写不敏感去重，文件上限 5 MB。
 - 入库：先创建 `vocabulary`（名称取文件名），再按 100 条/批写单词并挂接 `vocabularyId`；全部重复时清理空词库。
 - 权限：Android 12 及以下申请 `READ_EXTERNAL_STORAGE`，拒绝后降级为系统选择器；Android 13+ 直接 SAF。
 
-### 7.2 导出
+### 8.2 导出
 
 - 格式：CSV（含表头、UTF-8 BOM、RFC4180 转义）/ TXT（Tab 分隔）。
 - 路径：`Download/dancijiyi/dancijiyi_yyyyMMdd_HHmmss.ext`。
 - 实现：Android 10+ 走 MediaStore（无需权限），Android 9 及以下写公共下载目录并申请 `WRITE_EXTERNAL_STORAGE`。
 - 线程：查询与写文件都在 `Dispatchers.IO`；成功弹窗展示完整路径，IO 异常弹窗提示。
 
-## 8. 桌面小组件（P1）
+## 9. 桌面小组件（P1）
 
-### 8.1 数据契约
+### 9.1 数据契约
 
 主 App 提供 `WordDataProvider`（`exported=false`），小组件通过 `ContentResolver.call` 读取：
 
@@ -216,20 +268,20 @@ widget/src/main/java/com/dancijiyi/widget/
 
 小组件只依赖 `WidgetContract` 常量，不引用主 App 的 Room 实现。
 
-### 8.2 展示与交互
+### 9.2 展示与交互
 
-- 尺寸 3×2（minWidth 250dp / minHeight 140dp）。
+- 尺寸 3×2（minWidth 250dp / minHeight 140dp）与 2×2 小尺寸，两套布局共用同一数据契约。
 - 三态：`DUE`（有待复习）/ `NO_DUE`（无待复习，展示最近添加）/ `EMPTY`（无单词）。
 - 点击：整卡或「开始复习」→ `destination=review`；「添加单词」→ `destination=add`（列表页弹添加框）。
 - 刷新：
   - App 回到前台立即刷新；
   - 列表数据内容签名变化时刷新；
-  - 复习完成、导入成功时刷新；
+  - 复习完成、新词学习写回、导入成功时刷新；
   - WorkManager 每 30 分钟兜底；
   - `com.dancijiyi.widget.ACTION_REFRESH` 广播可手动触发。
 - 容错：读取与 RemoteViews 更新都包 `runCatching`，失败保留旧内容。
 
-## 9. 通知与后台任务
+## 10. 通知与后台任务
 
 | 任务 | 类型 | 周期 | 作用 |
 | --- | --- | --- | --- |
@@ -240,7 +292,7 @@ widget/src/main/java/com/dancijiyi/widget/
 - Android 13+ 申请 `POST_NOTIFICATIONS`，拒绝只提示不崩溃。
 - 设置页关闭提醒后 `cancelAll` 取消任务，开启后重新注册。
 
-## 10. 权限设计
+## 11. 权限设计
 
 | 权限 | 适用版本 | 用途 | 拒绝后行为 |
 | --- | --- | --- | --- |
@@ -254,14 +306,14 @@ widget/src/main/java/com/dancijiyi/widget/
 - `PermissionResolver`：已授权 / 首次请求 / 需解释 / 永久拒绝（纯函数，有单测）。
 - `PermissionGuard`：`forFragment` / `forActivity`，内部处理系统框、解释弹窗、去设置、降级回调。
 
-## 11. 异常与状态处理
+## 12. 异常与状态处理
 
 - 全局：`DancijiyiApp` 记录未捕获异常日志后交回系统，不吞异常。
 - 页面：`ScreenStateController` 统一加载/空/错误（带重试）/内容四态。
 - 数据：Repository/ViewModel 捕获异常并经 `toUserMessage()` 转中文提示；列表已有数据时用 Snackbar，不打断浏览。
 - 线程：ViewModel 用 `viewModelScope`，页面订阅用 `viewLifecycleOwner + repeatOnLifecycle`，无 `GlobalScope`。
 
-## 12. 构建与运行
+## 13. 构建与运行
 
 ```bash
 # 环境：JDK 17+、Android SDK（compileSdk 37）
@@ -270,5 +322,5 @@ widget/src/main/java/com/dancijiyi/widget/
 ./gradlew :app:connectedDebugAndroidTest  # 设备内测试（需连接设备/模拟器）
 ```
 
-- 首次运行会自动建库（v4），无需手动初始化。
+- 首次运行会自动建库（v6），无需手动初始化。
 - 卸载应用会删除本地数据库。
