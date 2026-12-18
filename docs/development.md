@@ -151,6 +151,7 @@ widget/src/main/java/com/dancijiyi/widget/
 | v1 → v2 | 新建 `study_record`；为已有单词回填（等级 0，沿用 reviewAt）；注册触发器 `trig_words_insert_study_record` |
 | v2 → v3 | 新建 `vocabulary`；`words` 增加可空 `vocabularyId` 与索引 |
 | v3 → v4 | 纯数据修复：用 `study_record.nextReviewAt` 回填 `words.reviewAt` |
+| v4 → v5 | 纯数据修复：按等级回填 `words.memoryStage`（上限 5），复习写回时同步 |
 
 - 触发器保证新增/导入的单词自动拥有复习记录，避免「有单词没计划」。
 - 单词删除时 `study_record` 由外键级联清理；删除词库在事务内先删单词再删词库。
@@ -182,7 +183,7 @@ widget/src/main/java/com/dancijiyi/widget/
 
 1. DAO 查询 `study_record.nextReviewAt <= now` 且 `words.mastered = 0`。
 2. ViewModel 再用 `EbbinghausUtil` 过滤满级与非法等级，按到期时间升序生成固定顺序队列。
-3. 复习写回在同一事务内更新 `study_record` 与 `words.reviewAt`，保证列表统计一致。
+3. 复习写回在同一事务内更新 `study_record`、`words.reviewAt` 与 `words.memoryStage`，保证列表统计与详情页阶段一致。
 
 ## 7. 词库导入与导出
 

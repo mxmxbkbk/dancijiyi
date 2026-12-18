@@ -233,6 +233,7 @@ Word(
 - v2：新增 `study_record` 表与 `MIGRATION_1_2`，见 `2.json`。
 - v3：新增 `vocabulary` 表与 `words.vocabularyId`，见 `3.json`。
 - v4：纯数据修复，表结构不变，见 `4.json`。用 `study_record.nextReviewAt` 回填 `words.reviewAt`，修正早期版本复习后列表待复习数量偏大的问题。
+- v5：纯数据修复，表结构不变，见 `5.json`。按 `study_record.memoryLevel` 回填 `words.memoryStage`（上限 5），修正复习后详情页仍显示「新词」的问题；此后复习写回会同时同步该字段。
 - 各版本 schema 文件均已纳入版本控制；任何实体变更都必须同时提交新的 schema 文件。
 
 ### 9.2 v2：study_record 表

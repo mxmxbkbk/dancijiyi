@@ -10,6 +10,7 @@
 - [测试报告：单元测试、设备内测试、手工验收](docs/test-report.md)
 - [迭代记录：21 次提交与关键决策](docs/iteration.md)
 - [答辩 PPT 大纲（10 页）](docs/ppt-outline.md)
+- [录屏脚本（约 3 分钟）](docs/demo-script.md)
 
 ## 功能清单
 
@@ -214,9 +215,47 @@ gradlew.bat :app:assembleDebug
 
 # 3. 安装到设备/模拟器
 adb install -r app/build/outputs/apk/debug/app-debug.apk
+
+# 4. 运行测试
+./gradlew :app:testDebugUnitTest          # 44 个单元测试
+./gradlew :app:connectedDebugAndroidTest  # 2 个设备内测试（需连接设备）
+
+# 5. Release 包（未配置签名时为 unsigned）
+./gradlew :app:assembleRelease
+# 受限/无写权限环境下 lint 报告可能无法落盘，可跳过：
+# ./gradlew :app:assembleRelease -x lintVitalRelease -x lintVitalAnalyzeRelease
 ```
 
-启动后进入「单词记忆」首页，点击「添加单词」创建词条，点击列表项进入详情，可编辑、删除或标记掌握；顶栏「导入」可选择 txt/csv 词库并批量写入，列表页「导出」可将全部单词保存为 CSV/TXT 到下载目录。数据保存在本地 Room，重启后仍存在。复习页仍为页面骨架。
+## 项目结构
+
+```text
+dancijiyi/
+├── app/                       # 主 App（单词记忆 B4）
+│   └── src/main/java/com/dancijiyi/
+│       ├── data/              # Room 实体/DAO/仓库、导入导出、ContentProvider、设置
+│       ├── domain/ebbinghaus/ # 艾宾浩斯算法（纯 Kotlin）
+│       ├── notification/      # 通知渠道、Worker、调度
+│       ├── widgetsync/        # 小组件刷新任务
+│       └── ui/                # 8 个页面 + 公共组件（状态/权限/格式化）
+├── widget/                    # P1 桌面小组件（library 模块）
+├── docs/                      # 需求、数据模型、开发文档、测试报告、迭代记录、PPT 大纲、录屏脚本
+└── app/schemas/               # Room schema 1~4
+```
+
+## 功能演示
+
+标准 Demo 流程（约 3 分钟）：
+
+1. 桌面小组件 → 点「开始复习」进入复习页
+2. 复习卡片：「显示释义」→「认识 / 不认识」→ 完成弹窗统计
+3. 顶栏「导入」→ 选 txt/csv → 预览 → 批量入库
+4. 顶栏「词库」→ 查看词库与单词 → 二次确认删除
+5. 顶栏「新词」→ 浏览新词 → 完成提示
+6. 顶栏「设置」→ 提醒开关 / 导出 CSV / 版本信息
+
+完整分镜见 [录屏脚本](docs/demo-script.md)。
+
+启动后进入「单词记忆」首页，点击「添加单词」创建词条，点击列表项进入详情，可编辑、删除或标记掌握；顶栏「导入」可选择 txt/csv 词库并批量写入，列表页「导出」可将全部单词保存为 CSV/TXT 到下载目录。数据保存在本地 Room，重启后仍存在。复习页按艾宾浩斯曲线安排到期单词，完成后自动写入下一轮复习时间。
 
 ## 仓库
 
@@ -240,3 +279,4 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 - 小组件快捷入口提交：`feat: 小组件增加快捷入口，数据变更主动刷新小组件UI`
 - 设置与打磨提交：`refactor: 主AppUI打磨，代码规范重构，修复已知bug`
 - 文档与测试报告提交：`docs: 补充开发文档、测试报告、迭代说明，准备PPT材料`
+- 收尾提交：`fix: 最终自测修复bug，补齐注释，项目打包就绪，准备验收`

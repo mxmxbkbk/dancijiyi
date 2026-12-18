@@ -48,4 +48,34 @@ class WidgetIntegrationTest {
 
         assertNotNull(inflated)
     }
+
+    @Test
+    fun smallWidgetLayout_inflatesAsRemoteViews() {
+        val views = RemoteViews(
+            context.packageName,
+            com.dancijiyi.widget.R.layout.widget_word_small,
+        )
+        views.setTextViewText(
+            com.dancijiyi.widget.R.id.widget_due_text,
+            context.getString(com.dancijiyi.widget.R.string.widget_due_count, 2),
+        )
+
+        val inflated = views.apply(context, FrameLayout(context))
+        assertNotNull(inflated)
+    }
+
+    @Test
+    fun bothWidgetSizesAreRegistered() {
+        val manager = context.packageManager
+        listOf(
+            "com.dancijiyi.widget.WordWidgetProvider",
+            "com.dancijiyi.widget.WordWidgetSmallProvider",
+        ).forEach { className ->
+            val info = manager.getReceiverInfo(
+                android.content.ComponentName(context.packageName, className),
+                0,
+            )
+            assertNotNull("$className 必须在 Manifest 中注册", info)
+        }
+    }
 }
