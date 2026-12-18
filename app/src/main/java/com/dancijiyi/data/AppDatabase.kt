@@ -53,7 +53,7 @@ abstract class AppDatabase : RoomDatabase() {
          * 不再每次启动都执行全量回填：v1→v2 迁移已回填过历史数据，
          * 之后的单词由触发器自动补记录，避免冷启动全表扫描。
          */
-        private val STUDY_RECORD_CALLBACK = object : RoomDatabase.Callback() {
+        internal val STUDY_RECORD_CALLBACK = object : RoomDatabase.Callback() {
             override fun onOpen(db: SupportSQLiteDatabase) {
                 db.execSQL(STUDY_RECORD_TRIGGER_SQL)
             }
