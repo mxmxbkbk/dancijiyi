@@ -36,6 +36,13 @@ class WordDetailFragment : Fragment(R.layout.fragment_word_detail) {
         )
     }
 
+    private val lookupViewModel: OnlineLookupViewModel by viewModels {
+        AppViewModelFactory(
+            repository = AppContainer.wordRepository(requireContext()),
+            appContext = requireContext().applicationContext,
+        )
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentWordDetailBinding.bind(view)
@@ -47,7 +54,55 @@ class WordDetailFragment : Fragment(R.layout.fragment_word_detail) {
         setupEmptyState()
         observeState()
         observeEvents()
+        observeLookup()
     }
+
+    private fun observeLookup() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                lookupViewModel.uiState.collect(::renderLookup)
+            }
+        }
+    }
+
+    private fun renderLookup(state: OnlineLookupState) {
+        binding.detailOnlineProgress.isVisible = state.isLoading
+        binding.detailOnlineButton.isEnabled = !state.isLoading
+        binding.detailOnlineButton.setText(
+            if (state.entry != null) R.string.action_lookup_refresh else R.string.action_lookup_online,
+        )
+
+        val hasContent = state.entry != null
+        binding.detailOnlineResult.isVisible = hasContent
+        binding.detailOnlineResult.text = state.entry?.let(::describeEntry).orEmpty()
+
+        val status = when {
+            state.isLoading -> getString(R.string.lookup_loading)
+            state.message != null -> getString(R.string.lookup_failed_format, state.message)
+            state.fromCache -> getString(R.string.lookup_offline_fallback)
+            hasContent -> null
+            else -> getString(R.string.lookup_empty_hint)
+        }
+        binding.detailOnlineStatus.isVisible = status != null
+        binding.detailOnlineStatus.text = status.orEmpty()
+        binding.detailOnlineStatus.setTextColor(
+            requireContext().getColor(
+                if (state.message != null) R.color.error_red else R.color.ink_500,
+            ),
+        )
+    }
+
+    private fun describeEntry(entry: com.dancijiyi.data.network.DictionaryEntry): String =
+        buildString {
+            entry.phonetic?.let { append(getString(R.string.lookup_phonetic_format, it)).append('\n') }
+            entry.senses.take(3).forEach { sense ->
+                append(sense.partOfSpeech).append(". ")
+                append(sense.definitions.firstOrNull()?.text.orEmpty()).append('\n')
+                sense.definitions.firstOrNull()?.example?.let {
+                    append("例：").append(it).append('\n')
+                }
+            }
+        }
 
     private fun setupActions() {
         binding.detailEditButton.setOnClickListener {
@@ -72,6 +127,11 @@ class WordDetailFragment : Fragment(R.layout.fragment_word_detail) {
         binding.detailMasterButton.setOnClickListener {
             val word = viewModel.uiState.value.word ?: return@setOnClickListener
             viewModel.setMastered(word, !word.mastered)
+        }
+
+        binding.detailOnlineButton.setOnClickListener {
+            val word = viewModel.uiState.value.word ?: return@setOnClickListener
+            lookupViewModel.lookup(word.word, forceRefresh = lookupViewModel.uiState.value.entry != null)
         }
     }
 

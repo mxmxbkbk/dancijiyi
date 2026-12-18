@@ -63,6 +63,15 @@ class EbbinghausUtilTest {
         assertEquals(0, EbbinghausUtil.onReviewWrong())
     }
 
+    @Test
+    fun memoryStage_mapsLevelAndCapsAtFive() {
+        assertEquals(0, EbbinghausUtil.memoryStageFor(0))
+        assertEquals(1, EbbinghausUtil.memoryStageFor(1))
+        assertEquals(5, EbbinghausUtil.memoryStageFor(5))
+        assertEquals(5, EbbinghausUtil.memoryStageFor(6))
+        assertEquals(5, EbbinghausUtil.memoryStageFor(7))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun invalidLevel_isRejected() {
         EbbinghausUtil.getIntervalMillis(8)

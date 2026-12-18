@@ -3,13 +3,17 @@ package com.dancijiyi.ui.common
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.dancijiyi.data.AppContainer
 import com.dancijiyi.data.NewWordRepository
 import com.dancijiyi.data.StudyRecordRepository
 import com.dancijiyi.data.VocabularyRepository
 import com.dancijiyi.data.WordRepository
 import com.dancijiyi.data.exporter.WordExportManager
 import com.dancijiyi.data.importer.LocalFileReader
+import com.dancijiyi.ui.detail.OnlineLookupViewModel
 import com.dancijiyi.ui.detail.WordDetailViewModel
+import com.dancijiyi.ui.quiz.QuizViewModel
+import com.dancijiyi.ui.stats.StatsViewModel
 import com.dancijiyi.ui.exporter.ExportViewModel
 import com.dancijiyi.ui.importer.ImportViewModel
 import com.dancijiyi.ui.review.ReviewViewModel
@@ -19,8 +23,7 @@ import com.dancijiyi.ui.vocabulary.VocabularyListViewModel
 import com.dancijiyi.ui.wordlist.WordListViewModel
 
 /**
- * 为需要 Repository / 文件读取器的 ViewModel 提供依赖。
- */
+ * 娑撴椽娓剁憰?Repository / 閺傚洣娆㈢拠璇插絿閸ｃ劎娈?ViewModel 閹绘劒绶垫笟婵婄閵? */
 class AppViewModelFactory(
     private val repository: WordRepository,
     private val appContext: Context,
@@ -37,12 +40,32 @@ class AppViewModelFactory(
         modelClass.isAssignableFrom(WordDetailViewModel::class.java) ->
             WordDetailViewModel(repository) as T
 
+        modelClass.isAssignableFrom(OnlineLookupViewModel::class.java) ->
+            OnlineLookupViewModel(AppContainer.dictionaryRepository(appContext)) as T
+
+        modelClass.isAssignableFrom(QuizViewModel::class.java) ->
+            QuizViewModel(
+                wordRepository = repository,
+                studyRecordRepository = requireNotNull(studyRecordRepository) {
+                    "QuizViewModel requires StudyRecordRepository"
+                },
+                reviewLogRepository = AppContainer.reviewLogRepository(appContext),
+            ) as T
+
+        modelClass.isAssignableFrom(StatsViewModel::class.java) ->
+            StatsViewModel(
+                wordRepository = repository,
+                studyRecordRepository = AppContainer.studyRecordRepository(appContext),
+                reviewLogRepository = AppContainer.reviewLogRepository(appContext),
+            ) as T
+
         modelClass.isAssignableFrom(ImportViewModel::class.java) ->
             ImportViewModel(
                 vocabularyRepository = requireNotNull(vocabularyRepository) {
                     "ImportViewModel requires VocabularyRepository"
                 },
                 fileReader = LocalFileReader(appContext.contentResolver),
+                remoteWordListRepository = AppContainer.remoteWordListRepository(appContext),
             ) as T
 
         modelClass.isAssignableFrom(ExportViewModel::class.java) ->

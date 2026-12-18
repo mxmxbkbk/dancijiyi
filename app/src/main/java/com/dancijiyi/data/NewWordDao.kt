@@ -27,15 +27,4 @@ interface NewWordDao {
         """,
     )
     fun observeNewWords(): Flow<List<DueReviewWord>>
-
-    /** 今日剩余新词数量。 */
-    @Query(
-        """
-        SELECT COUNT(*)
-        FROM words w
-        INNER JOIN study_record s ON s.wordId = w.id
-        WHERE s.memoryLevel = 0 AND w.mastered = 0
-        """,
-    )
-    fun observeNewWordCount(): Flow<Int>
 }

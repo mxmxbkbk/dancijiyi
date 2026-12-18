@@ -10,6 +10,8 @@ import com.dancijiyi.data.WordRepository
 import com.dancijiyi.data.importer.LocalFileReader
 import com.dancijiyi.data.importer.ParseResult
 import com.dancijiyi.data.importer.VocabularyParser
+import com.dancijiyi.data.network.RemoteWordList
+import com.dancijiyi.data.network.RemoteWordListRepository
 import com.dancijiyi.ui.common.toUserMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -32,6 +34,7 @@ import kotlinx.coroutines.withContext
 class ImportViewModel(
     private val vocabularyRepository: VocabularyRepository,
     private val fileReader: LocalFileReader,
+    private val remoteWordListRepository: RemoteWordListRepository? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ImportUiState())
@@ -166,6 +169,58 @@ class ImportViewModel(
                     ),
                 )
             }
+        }
+    }
+
+    /**
+     * 下载在线词库并直接导入。
+     *
+     * 流程：下载 → 规范化成 TSV → 复用本地解析器 → 建词库（名称用词库标题）→ 批量写入。
+     * 全程复用 [importWords] 的写入逻辑，失败时给出中文提示而不是崩溃。
+     */
+    fun downloadRemoteList(list: RemoteWordList) {
+        val repository = remoteWordListRepository
+        if (repository == null) {
+            _events.tryEmit(ImportEvent.Error("当前环境不支持在线词库"))
+            return
+        }
+        if (_uiState.value.isBusy) return
+
+        viewModelScope.launch {
+            currentPreview = null
+            _uiState.update {
+                it.copy(
+                    downloadingList = list.title,
+                    downloadProgress = 0f,
+                    preview = null,
+                )
+            }
+
+            val downloaded = repository.download(list) { progress ->
+                _uiState.update { it.copy(downloadProgress = progress) }
+            }
+
+            downloaded.fold(
+                onSuccess = { text ->
+                    _uiState.update {
+                        it.copy(
+                            downloadingList = null,
+                            downloadProgress = 0f,
+                            sourceName = list.title,
+                        )
+                    }
+                    parse(text)
+                    if (currentPreview?.entries?.isNotEmpty() == true) {
+                        importWords()
+                    }
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(downloadingList = null, downloadProgress = 0f)
+                    }
+                    _events.emit(ImportEvent.Error(error.toUserMessage("下载在线词库失败")))
+                },
+            )
         }
     }
 

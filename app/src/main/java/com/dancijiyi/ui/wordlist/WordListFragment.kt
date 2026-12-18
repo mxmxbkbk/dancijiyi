@@ -21,6 +21,7 @@ import com.dancijiyi.ui.common.AppActionBus
 import com.dancijiyi.ui.common.AppViewModelFactory
 import com.dancijiyi.ui.common.ScreenStateController
 import com.dancijiyi.ui.common.WordEditorDialog
+import com.dancijiyi.ui.common.WordLookup
 import com.dancijiyi.ui.common.permission.AppPermission
 import com.dancijiyi.ui.common.permission.PermissionGuard
 import com.dancijiyi.ui.exporter.ExportEvent
@@ -108,7 +109,15 @@ class WordListFragment : Fragment(R.layout.fragment_word_list) {
     }
 
     private fun showAddDialog() {
-        WordEditorDialog.show(requireContext(), layoutInflater) { word, meaning ->
+        WordEditorDialog.show(
+            requireContext(),
+            layoutInflater,
+            lookup = WordLookup { word ->
+                AppContainer.dictionaryRepository(requireContext())
+                    .lookup(word)
+                    .map { it.entry.summary() }
+            },
+        ) { word, meaning ->
             viewModel.addWord(word, meaning)
         }
     }

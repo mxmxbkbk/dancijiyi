@@ -37,6 +37,14 @@
         <action
             android:id="@+id/action_wordList_to_settings"
             app:destination="@id/settingsFragment" />
+
+        <action
+            android:id="@+id/action_wordList_to_quiz"
+            app:destination="@id/quizFragment" />
+
+        <action
+            android:id="@+id/action_wordList_to_stats"
+            app:destination="@id/statsFragment" />
     </fragment>
 
     <fragment
@@ -92,5 +100,15 @@
         android:id="@+id/settingsFragment"
         android:name="com.dancijiyi.ui.settings.SettingsFragment"
         android:label="@string/title_settings" />
+
+    <fragment
+        android:id="@+id/quizFragment"
+        android:name="com.dancijiyi.ui.quiz.QuizFragment"
+        android:label="@string/quiz_title" />
+
+    <fragment
+        android:id="@+id/statsFragment"
+        android:name="com.dancijiyi.ui.stats.StatsFragment"
+        android:label="@string/stats_title" />
 
 </navigation>

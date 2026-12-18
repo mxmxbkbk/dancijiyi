@@ -12,6 +12,7 @@
         android:maxSdkVersion="28" />
 
     <!-- Android 13+ 复习提醒通知需要运行时授权。 -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application

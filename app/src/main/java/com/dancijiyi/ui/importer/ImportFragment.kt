@@ -12,6 +12,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.dancijiyi.R
 import com.dancijiyi.data.AppContainer
+import com.dancijiyi.data.network.RemoteWordListCatalog
 import com.dancijiyi.databinding.FragmentImportBinding
 import com.dancijiyi.ui.common.AppViewModelFactory
 import com.dancijiyi.ui.common.permission.AppPermission
@@ -56,6 +57,20 @@ class ImportFragment : Fragment(R.layout.fragment_import) {
     private fun setupActions() {
         binding.importPickButton.setOnClickListener { requestFileAccessAndPick() }
         binding.importButton.setOnClickListener { viewModel.importWords() }
+        binding.remoteListButton.setOnClickListener { showRemoteListPicker() }
+    }
+
+    /** 在线词库选择框：选中后直接下载并按词库标题导入。 */
+    private fun showRemoteListPicker() {
+        val lists = RemoteWordListCatalog.LISTS
+        val labels = lists.map { "${it.title}（${it.subtitle}）" }.toTypedArray()
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.remote_list_picker_title)
+            .setItems(labels) { _, which ->
+                viewModel.downloadRemoteList(lists[which])
+            }
+            .setNegativeButton(R.string.action_cancel, null)
+            .show()
     }
 
     private fun requestFileAccessAndPick() {

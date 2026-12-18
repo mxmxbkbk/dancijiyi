@@ -205,6 +205,57 @@
     <string name="settings_version_format">版本 %1$s</string>
     <string name="settings_about_privacy">单词数据仅保存在本机，不上传服务器；卸载应用会同时删除本地数据。</string>
 
+    <!-- 在线查词 -->
+    <string name="detail_online_title">在线释义</string>
+    <string name="action_lookup_online">查询</string>
+    <string name="action_lookup_refresh">换一个</string>
+    <string name="dialog_lookup_meaning">查释义</string>
+    <string name="lookup_loading">正在查询…</string>
+    <string name="lookup_from_cache">来自本地缓存</string>
+    <string name="lookup_offline_fallback">网络不可用，展示的是缓存结果</string>
+    <string name="lookup_phonetic_format">音标 %1$s</string>
+    <string name="lookup_failed_format">查询失败：%1$s</string>
+    <string name="lookup_empty_hint">点击「查询」从在线词典获取释义</string>
+
+    <!-- 在线词库 -->
+    <string name="remote_list_section">在线词库</string>
+    <string name="remote_list_action">从在线词库导入</string>
+    <string name="remote_list_picker_title">选择要下载的词库</string>
+    <string name="remote_list_section_hint">从网络下载常用词库并直接导入</string>
+    <string name="remote_list_download">下载并导入</string>
+    <string name="remote_list_downloading">下载中…</string>
+    <string name="remote_list_success_format">已导入 %1$d 个单词</string>
+    <string name="remote_list_failed_format">下载失败：%1$s</string>
+
+    <!-- 测验模式 -->
+    <string name="quiz_title">测验模式</string>
+    <string name="quiz_progress_format">第 %1$d / %2$d 题</string>
+    <string name="quiz_question_hint">选择正确的中文释义</string>
+    <string name="quiz_correct">回答正确</string>
+    <string name="quiz_wrong_format">回答错误，正确答案是：%1$s</string>
+    <string name="quiz_finished_title">测验完成</string>
+    <string name="quiz_finished_message">共 %1$d 题，答对 %2$d 题，正确率 %3$d%%</string>
+    <string name="quiz_retry">再来一轮</string>
+    <string name="quiz_back">返回</string>
+    <string name="quiz_next">下一题</string>
+    <string name="quiz_finish">查看结果</string>
+    <string name="quiz_empty_title">还不能开始测验</string>
+    <string name="quiz_empty_message">至少需要 4 个单词才能生成选择题，先去导入或添加单词吧。</string>
+    <string name="action_start_quiz">开始测验</string>
+    <string name="quiz_not_enough_words">至少需要 4 个单词才能开始测验</string>
+
+    <!-- 学习统计 -->
+    <string name="stats_title">学习统计</string>
+    <string name="stats_total_reviews">累计复习</string>
+    <string name="stats_today_reviews">今日复习</string>
+    <string name="stats_correct_rate">正确率</string>
+    <string name="stats_streak">连续打卡</string>
+    <string name="stats_streak_unit">天</string>
+    <string name="stats_last_7_days">近 7 天复习量</string>
+    <string name="stats_mastery">掌握情况</string>
+    <string name="stats_mastery_format">已掌握 %1$d 个 · 待复习 %2$d 个</string>
+    <string name="stats_empty">还没有复习记录，先去复习几个单词吧</string>
+
     <!-- 新词学习完成 -->
     <string name="study_finished_title">本轮学习完成</string>
     <string name="study_finished_message">本次学习 %1$d 个新词。</string>

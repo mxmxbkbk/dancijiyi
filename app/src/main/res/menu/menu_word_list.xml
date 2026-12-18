@@ -27,4 +27,14 @@
         android:title="@string/menu_settings"
         app:showAsAction="ifRoom" />
 
+    <item
+        android:id="@+id/action_quiz"
+        android:title="@string/quiz_title"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_stats"
+        android:title="@string/stats_title"
+        app:showAsAction="never" />
+
 </menu>
