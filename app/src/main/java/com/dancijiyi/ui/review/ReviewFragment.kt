@@ -168,7 +168,10 @@ class ReviewFragment : Fragment(R.layout.fragment_review) {
             .setPositiveButton(R.string.review_finish_back) { _, _ ->
                 findNavController().navigateUp()
             }
-            .setNegativeButton(R.string.review_finish_again, null)
+            .setNegativeButton(R.string.review_finish_again) { _, _ ->
+                // 还有到期单词时重新拉一轮队列。
+                viewModel.restart()
+            }
             .show()
     }
 

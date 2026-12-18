@@ -71,6 +71,12 @@ class ReviewViewModel(
         }
     }
 
+    /** 出错页的「重试」/ 完成后的「继续复习」：清空队列并重新加载。 */
+    fun restart() {
+        _uiState.value = ReviewUiState(isLoading = true)
+        loadQueue()
+    }
+
     /** 【看释义】：显示当前卡片的释义，不做任何写入。 */
     fun revealAnswer() {
         _uiState.update { state ->

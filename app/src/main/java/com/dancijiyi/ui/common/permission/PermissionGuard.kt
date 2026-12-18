@@ -140,6 +140,11 @@ class PermissionGuard(
     companion object {
         private const val PREFS_NAME = "permission_state"
 
+        /** 是否已经请求过该权限（用于避免每次启动重复弹窗）。 */
+        fun wasAsked(context: Context, permission: AppPermission): Boolean =
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean("asked_${permission.value}", false)
+
         fun forFragment(fragment: Fragment, permission: AppPermission): PermissionGuard =
             PermissionGuard(
                 permission = permission,

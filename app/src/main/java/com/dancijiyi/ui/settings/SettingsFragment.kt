@@ -19,6 +19,8 @@ import com.dancijiyi.data.settings.AppSettings
 import com.dancijiyi.databinding.FragmentSettingsBinding
 import com.dancijiyi.notification.ReviewReminderScheduler
 import com.dancijiyi.ui.common.AppViewModelFactory
+import com.dancijiyi.ui.common.permission.AppPermission
+import com.dancijiyi.ui.common.permission.PermissionGuard
 import com.dancijiyi.ui.exporter.ExportEvent
 import com.dancijiyi.ui.exporter.ExportViewModel
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -34,6 +36,14 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     private val binding get() = _binding!!
 
     private lateinit var settings: AppSettings
+
+    /** 导出前的写入权限（Android 9 及以下）；Android 10+ 走 MediaStore 无需权限。 */
+    private val writeStorageGuard = PermissionGuard.forFragment(
+        this,
+        AppPermission.WRITE_STORAGE,
+    )
+
+    private var pendingExportFormat: ExportFormat? = null
 
     private val exportViewModel: ExportViewModel by viewModels {
         AppViewModelFactory(
@@ -106,13 +116,27 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                         getString(R.string.export_format_txt),
                     ),
                 ) { _, which ->
-                    exportViewModel.export(
-                        if (which == 0) ExportFormat.CSV else ExportFormat.TXT,
-                    )
+                    startExport(if (which == 0) ExportFormat.CSV else ExportFormat.TXT)
                 }
                 .setNegativeButton(R.string.action_cancel, null)
                 .show()
         }
+    }
+
+    private fun startExport(format: ExportFormat) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            exportViewModel.export(format)
+            return
+        }
+
+        pendingExportFormat = format
+        writeStorageGuard.request(onGranted = { exportCurrentFormat() })
+    }
+
+    private fun exportCurrentFormat() {
+        val format = pendingExportFormat ?: return
+        pendingExportFormat = null
+        exportViewModel.export(format)
     }
 
     private fun bindAbout() {

@@ -27,6 +27,10 @@ interface StudyRecordDao {
     )
     fun observeDue(now: Long): Flow<List<DueReviewWord>>
 
+    /** 单个单词当前复习等级；没有记录时返回 null（按 0 处理）。 */
+    @Query("SELECT memoryLevel FROM study_record WHERE wordId = :wordId LIMIT 1")
+    suspend fun levelOf(wordId: Long): Int?
+
     /** 更新单词的复习等级与下次复习时间。 */
     @Query(
         """
@@ -37,19 +41,31 @@ interface StudyRecordDao {
     )
     suspend fun updateSchedule(wordId: Long, memoryLevel: Int, nextReviewAt: Long): Int
 
-    /** 同步 words.reviewAt，保证列表页的待复习统计与排序与复习队列一致。 */
-    @Query("UPDATE words SET reviewAt = :nextReviewAt WHERE id = :wordId")
-    suspend fun syncWordReviewAt(wordId: Long, nextReviewAt: Long): Int
+    /** 同步 words.reviewAt 与记忆阶段，保证列表/详情与复习队列一致。 */
+    @Query(
+        """
+        UPDATE words
+        SET reviewAt = :nextReviewAt,
+            memoryStage = :memoryStage
+        WHERE id = :wordId
+        """,
+    )
+    suspend fun syncWordSchedule(wordId: Long, nextReviewAt: Long, memoryStage: Int): Int
 
     /**
-     * 一次复习的写回：study_record 保存等级与时间，words.reviewAt 同步更新。
-     * 两个动作放在同一事务内，避免列表页与复习队列数据不一致。
+     * 一次复习的写回：study_record 保存等级与时间，words 同步复习时间与记忆阶段。
+     * 两个动作放在同一事务内，避免列表页/详情页与复习队列数据不一致。
      */
     @Transaction
-    suspend fun applyReview(wordId: Long, memoryLevel: Int, nextReviewAt: Long): Int {
+    suspend fun applyReview(
+        wordId: Long,
+        memoryLevel: Int,
+        nextReviewAt: Long,
+        memoryStage: Int,
+    ): Int {
         val rows = updateSchedule(wordId, memoryLevel, nextReviewAt)
         if (rows > 0) {
-            syncWordReviewAt(wordId, nextReviewAt)
+            syncWordSchedule(wordId, nextReviewAt, memoryStage)
         }
         return rows
     }

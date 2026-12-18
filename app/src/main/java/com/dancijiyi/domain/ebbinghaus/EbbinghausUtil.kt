@@ -80,6 +80,19 @@ object EbbinghausUtil {
     /** 全部等级对应的间隔，按等级升序，便于展示与测试。 */
     fun intervals(): List<Long> = INTERVAL_MILLIS.toList()
 
+    /**
+     * 复习等级映射到 `words.memoryStage`（0..5），用于详情页展示。
+     *
+     * 等级 0 表示还没学过；等级 5 及以上视为「熟练」。
+     */
+    fun memoryStageFor(level: Int): Int {
+        requireLevel(level)
+        return level.coerceAtMost(MAX_MEMORY_STAGE)
+    }
+
+    /** `words.memoryStage` 的最大值（熟练）。 */
+    const val MAX_MEMORY_STAGE = 5
+
     private fun requireLevel(level: Int) {
         require(level in MIN_LEVEL..MAX_LEVEL) {
             "level must be in $MIN_LEVEL..$MAX_LEVEL, but was $level"

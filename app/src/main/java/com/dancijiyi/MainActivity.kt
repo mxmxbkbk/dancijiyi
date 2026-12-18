@@ -99,9 +99,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestNotificationPermissionIfNeeded() {
-        notificationGuard.request(
-            onGranted = { ReviewReminderNotifier(this).ensureChannel() },
-        )
+        // 只在首次请求；之后由「设置 → 打开系统通知设置」自行开启，避免每次启动都弹窗。
+        if (!PermissionGuard.wasAsked(this, AppPermission.NOTIFICATION)) {
+            notificationGuard.request(
+                onGranted = { ReviewReminderNotifier(this).ensureChannel() },
+            )
+        } else {
+            ReviewReminderNotifier(this).ensureChannel()
+        }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -116,6 +121,8 @@ class MainActivity : AppCompatActivity() {
         menu.findItem(R.id.action_study)?.isVisible = onWordList
         menu.findItem(R.id.action_vocabulary)?.isVisible = onWordList
         menu.findItem(R.id.action_settings)?.isVisible = onWordList
+        menu.findItem(R.id.action_quiz)?.isVisible = onWordList
+        menu.findItem(R.id.action_stats)?.isVisible = onWordList
         return super.onPrepareOptionsMenu(menu)
     }
 
@@ -142,6 +149,16 @@ class MainActivity : AppCompatActivity() {
 
         R.id.action_settings -> {
             navController.navigate(R.id.action_wordList_to_settings)
+            true
+        }
+
+        R.id.action_quiz -> {
+            navController.navigate(R.id.action_wordList_to_quiz)
+            true
+        }
+
+        R.id.action_stats -> {
+            navController.navigate(R.id.action_wordList_to_stats)
             true
         }
 

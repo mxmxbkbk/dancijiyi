@@ -6,6 +6,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.dancijiyi.data.network.LookupCache
+import com.dancijiyi.data.network.LookupCacheDao
 
 /** 新单词插入后自动补一条复习记录。 */
 private const val STUDY_RECORD_TRIGGER_SQL = """
@@ -24,8 +26,8 @@ private const val BACKFILL_STUDY_RECORD_SQL = """
 """
 
 @Database(
-    entities = [Word::class, StudyRecord::class, Vocabulary::class],
-    version = 4,
+    entities = [Word::class, StudyRecord::class, Vocabulary::class, LookupCache::class, ReviewLog::class],
+    version = 6,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -37,6 +39,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun newWordDao(): NewWordDao
 
     abstract fun vocabularyDao(): VocabularyDao
+
+    abstract fun lookupCacheDao(): LookupCacheDao
+
+    abstract fun reviewLogDao(): ReviewLogDao
 
     /** 确保触发器与回填存在；新建库同样适用。 */
     internal fun ensureStudyRecordInfrastructure() {
@@ -130,6 +136,66 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v4 -> v5：纯数据修复，表结构不变。
+         *
+         * 早期版本复习只写 study_record，`words.memoryStage` 一直停留在 0，
+         * 导致详情页把复习过的单词显示成「新词」。这里按等级回填一次（上限 5）。
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    UPDATE words
+                    SET memoryStage = MIN(
+                        (SELECT s.memoryLevel FROM study_record s WHERE s.wordId = words.id),
+                        5
+                    )
+                    WHERE EXISTS (
+                        SELECT 1 FROM study_record s WHERE s.wordId = words.id
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        /**
+         * v5 -> v6：新增在线查词缓存表与复习日志表，已有数据保持不变。
+         */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `lookup_cache` (
+                        `word` TEXT NOT NULL,
+                        `payload` TEXT NOT NULL,
+                        `fetchedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`word`)
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `review_log` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `wordId` INTEGER NOT NULL,
+                        `reviewedAt` INTEGER NOT NULL,
+                        `correct` INTEGER NOT NULL,
+                        `source` TEXT NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_review_log_reviewedAt` " +
+                        "ON `review_log` (`reviewedAt`)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_review_log_wordId` " +
+                        "ON `review_log` (`wordId`)",
+                )
+            }
+        }
+
         @Volatile
         private var instance: AppDatabase? = null
 
@@ -140,7 +206,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DATABASE_NAME,
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                     .also { database ->
                         database.ensureStudyRecordInfrastructure()
