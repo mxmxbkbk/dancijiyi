@@ -7,6 +7,8 @@ data class WidgetSnapshot(
     val dueCount: Int = 0,
     val word: String? = null,
     val meaning: String? = null,
+    /** 焦点单词 id，用于小组件直接写入主 App 数据。 */
+    val wordId: Long? = null,
 ) {
     /** 小组件应展示的状态。 */
     fun displayState(): WidgetDisplayState = when {

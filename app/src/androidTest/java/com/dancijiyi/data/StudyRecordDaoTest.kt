@@ -77,6 +77,15 @@ class StudyRecordDaoTest {
     }
 
     @Test
+    fun markMastered_updatesOnceAndIsIdempotent() = runBlocking {
+        val wordId = insertWord("from-widget")
+
+        assertEquals(1, db.wordDao().markMastered(wordId))
+        assertEquals(0, db.wordDao().markMastered(wordId))
+        assertTrue(db.wordDao().getAll().first { it.id == wordId }.mastered)
+    }
+
+    @Test
     fun observeMistakes_aggregatesWrongLogsByWordAndLatestTime() = runBlocking {
         val firstId = insertWord("wrong-more")
         val secondId = insertWord("wrong-less")

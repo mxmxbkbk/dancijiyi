@@ -24,4 +24,5 @@ kotlin {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.18.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 }

@@ -27,6 +27,14 @@
                 android:resource="@xml/word_widget_info_small" />
         </receiver>
 
+        <receiver
+            android:name=".WidgetActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.dancijiyi.widget.ACTION_MARK_MASTERED" />
+            </intent-filter>
+        </receiver>
+
     </application>
 
 </manifest>

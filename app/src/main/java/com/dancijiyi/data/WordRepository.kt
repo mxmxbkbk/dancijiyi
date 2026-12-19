@@ -44,6 +44,8 @@ class WordRepository(private val wordDao: WordDao) {
 
     suspend fun countMastered(): Int = wordDao.countMastered()
 
+    suspend fun markMastered(id: Long): Int = wordDao.markMastered(id)
+
     /** 小组件展示的焦点单词：到期优先，其次最近添加。 */
     suspend fun focusWord(
         now: Long = System.currentTimeMillis(),

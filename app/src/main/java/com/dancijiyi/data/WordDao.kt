@@ -80,6 +80,10 @@ interface WordDao {
     @Query("SELECT COUNT(*) FROM words WHERE mastered = 1")
     suspend fun countMastered(): Int
 
+    /** 小组件直接标记掌握；已掌握的单词不重复更新。 */
+    @Query("UPDATE words SET mastered = 1 WHERE id = :id AND mastered = 0")
+    suspend fun markMastered(id: Long): Int
+
     /**
      * 小组件「今日单词」：优先取已到期且未满级的未掌握单词，
      * 没有到期单词时由调用方回退到 [findLatestWord]。

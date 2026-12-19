@@ -2,7 +2,7 @@
 <resources>
     <string name="widget_name">单词记忆 · 今日单词</string>
     <string name="widget_name_small">单词记忆 · 紧凑版</string>
-    <string name="widget_description">在桌面查看待复习数量与今日单词，一键添加或开始复习</string>
+    <string name="widget_description">在桌面查看待复习数量与今日单词，一键添加、开始复习或标记掌握</string>
     <string name="widget_description_small">紧凑版小组件：只显示待复习数量、今日单词与复习入口</string>
     <string name="widget_due_count">待复习 %1$d 个</string>
     <string name="widget_due_none">今日无待复习</string>
@@ -10,4 +10,7 @@
     <string name="widget_empty_meaning">导入或添加单词后会显示在这里</string>
     <string name="widget_action_add">添加单词</string>
     <string name="widget_action_review">开始复习</string>
+    <string name="widget_action_master">已掌握</string>
+    <string name="widget_marked_mastered">已标记为掌握</string>
+    <string name="widget_mark_failed">标记掌握失败，请稍后重试</string>
 </resources>
